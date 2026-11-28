@@ -1,0 +1,85 @@
+@import "tailwindcss";
+
+:root {
+  --brand-accent: #b56e33;
+  --brand-accent-hover: #9b5b26;
+  --brand-accent-soft: #f6ede4;
+  --brand-accent-ink: #ffffff;
+}
+
+@layer base {
+  html,
+  body {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    background-color: #f3f4f6;
+    color: #16181d;
+    font-family: 'Manrope', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overscroll-behavior: none;
+  }
+}
+
+/* Custom architectural range slider */
+input[type='range'].arch-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: #d8dce2;
+  outline: none;
+  cursor: pointer;
+}
+
+input[type='range'].arch-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: #16181d;
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
+  cursor: pointer;
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+input[type='range'].arch-range::-webkit-slider-thumb:hover {
+  transform: scale(1.08);
+  background: var(--brand-accent);
+}
+
+input[type='range'].arch-range::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: #16181d;
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
+  cursor: pointer;
+}
+
+/* Subtle custom scrollbar for desktop panel */
+.arch-scroll::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.arch-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.arch-scroll::-webkit-scrollbar-thumb {
+  background: rgba(22, 24, 29, 0.16);
+  border-radius: 999px;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

@@ -1,0 +1,53 @@
+---
+import '../styles/global.css';
+import { brandConfig } from '../config/brandConfig';
+import { ConfiguratorApp } from '../components/ConfiguratorApp';
+
+const themeVars = `--brand-accent: ${brandConfig.theme.accent}; --brand-accent-hover: ${brandConfig.theme.accentHover}; --brand-accent-soft: ${brandConfig.theme.accentSoft}; --brand-accent-ink: ${brandConfig.theme.accentInk};`;
+const pageTitle = `3D-конфигуратор забора — ${brandConfig.companyName} (${brandConfig.city})`;
+---
+
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>{pageTitle}</title>
+    <meta
+      name="description"
+      content={`${brandConfig.companyName}: интерактивный 3D-конфигуратор фасадной секции забора с расчетом сметы в BYN. Жалюзи, ранчо, евроштакетник, откатные ворота.`}
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body style={themeVars}>
+    <ConfiguratorApp client:only="react">
+      <!-- Clean architectural skeleton while WebGL island initializes -->
+      <div slot="fallback" class="flex h-[100dvh] w-full flex-col bg-[#F3F4F6]">
+        <div class="flex h-14 items-center justify-between border-b border-slate-200 bg-white px-6">
+          <div class="flex items-center gap-2.5">
+            <div class="h-8 w-8 rounded-lg bg-slate-900"></div>
+            <div class="text-sm font-bold text-slate-900">{brandConfig.companyName}</div>
+          </div>
+          <div class="h-8 w-36 animate-pulse rounded-lg bg-slate-200"></div>
+        </div>
+        <div class="flex flex-1 flex-col lg:flex-row">
+          <div class="flex h-[50%] w-full items-center justify-center bg-[#DDE4EC] lg:h-full lg:w-[65%]">
+            <div class="rounded-2xl border border-white/60 bg-white/80 px-5 py-3 text-xs font-semibold text-slate-700 shadow-sm backdrop-blur">
+              Загрузка 3D-сцены...
+            </div>
+          </div>
+          <div class="flex-1 space-y-3 border-t border-slate-200 bg-[#F7F8FA] p-5 lg:w-[35%] lg:border-t-0 lg:border-l">
+            <div class="h-14 animate-pulse rounded-xl bg-slate-200/70"></div>
+            <div class="h-14 animate-pulse rounded-xl bg-slate-200/70"></div>
+            <div class="h-14 animate-pulse rounded-xl bg-slate-200/70"></div>
+          </div>
+        </div>
+      </div>
+    </ConfiguratorApp>
+  </body>
+</html>

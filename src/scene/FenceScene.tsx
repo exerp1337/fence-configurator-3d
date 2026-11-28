@@ -1,7 +1,7 @@
-import { Component, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Component, Suspense, useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { ContactShadows, Environment, Lightformer } from '@react-three/drei';
-import { Bloom, EffectComposer, Vignette } from '@react-three/postprocessing';
+import { Bloom, EffectComposer } from '@react-three/postprocessing';
 import * as THREE from 'three';
 import { useConfiguratorStore, type TimeOfDay } from '@/store/useConfiguratorStore';
 import { computeFacadeLayout } from '@/scene/layout';
@@ -90,11 +90,11 @@ function SceneLighting({ timeOfDay }: { timeOfDay: TimeOfDay }) {
         </Suspense>
       </HdriErrorBoundary>
 
-      <ambientLight intensity={isEvening ? 0.13 : 0.10} color={isEvening ? '#7E98D4' : '#F4F8FF'} />
+      <ambientLight intensity={isEvening ? 0.24 : 0.12} color={isEvening ? '#86A0DC' : '#F4F8FF'} />
       <hemisphereLight
-        intensity={isEvening ? 0.20 : 0.24}
-        color={isEvening ? '#5E7BB8' : '#D8E9FF'}
-        groundColor={isEvening ? '#181C24' : '#4A5040'}
+        intensity={isEvening ? 0.42 : 0.26}
+        color={isEvening ? '#7694D4' : '#D8E9FF'}
+        groundColor={isEvening ? '#242C26' : '#4A5040'}
       />
 
       {/* Grazing ~29-deg front-right architectural sun casting crisp diagonal louver & pillar shadows onto pavers */}
@@ -103,16 +103,16 @@ function SceneLighting({ timeOfDay }: { timeOfDay: TimeOfDay }) {
         intensity={isEvening ? 0.55 : 3.0}
         color={isEvening ? '#8EA8E0' : '#FFF3DC'}
         castShadow
-        shadow-mapSize-width={2048}
-        shadow-mapSize-height={2048}
+        shadow-mapSize-width={1024}
+        shadow-mapSize-height={1024}
         shadow-camera-near={1.5}
         shadow-camera-far={38}
         shadow-camera-left={-9.5}
         shadow-camera-right={10.5}
         shadow-camera-top={8.0}
         shadow-camera-bottom={-8.0}
-        shadow-bias={-0.00025}
-        shadow-normalBias={0.018}
+        shadow-bias={-0.00035}
+        shadow-normalBias={0.022}
       />
 
       {/* Restrained cool sky fill from opposite angle so shadows stay deep and sculpted */}
@@ -123,14 +123,22 @@ function SceneLighting({ timeOfDay }: { timeOfDay: TimeOfDay }) {
   );
 }
 
-function ScreenshotController() {
-  const { gl } = useThree();
+function ScreenshotController({
+  composerRef,
+}: {
+  composerRef: MutableRefObject<{ render: (delta?: number) => void } | null>;
+}) {
+  const { gl, scene, camera } = useThree();
   const registerCaptureFn = useConfiguratorStore((s) => s.registerCaptureFn);
 
   useEffect(() => {
     const capture = (): string | null => {
       try {
-        // EffectComposer renders every frame with preserveDrawingBuffer: true
+        if (composerRef.current) {
+          composerRef.current.render(0.016);
+        } else {
+          gl.render(scene, camera);
+        }
         const dataUrl = gl.domElement.toDataURL('image/png');
         return dataUrl && dataUrl.length > 100 ? dataUrl : null;
       } catch {
@@ -139,7 +147,39 @@ function ScreenshotController() {
     };
     registerCaptureFn(capture);
     return () => registerCaptureFn(null);
-  }, [gl, registerCaptureFn]);
+  }, [gl, scene, camera, composerRef, registerCaptureFn]);
+
+  return null;
+}
+
+function ShadowMapController({ bakeKey, animating }: { bakeKey: string; animating: boolean }) {
+  const { gl } = useThree();
+  const animUntilRef = useRef(0);
+
+  useEffect(() => {
+    gl.shadowMap.autoUpdate = false;
+    gl.shadowMap.needsUpdate = true;
+    const t1 = window.setTimeout(() => {
+      gl.shadowMap.needsUpdate = true;
+    }, 350);
+    const t2 = window.setTimeout(() => {
+      gl.shadowMap.needsUpdate = true;
+    }, 1500);
+    return () => {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+    };
+  }, [gl, bakeKey]);
+
+  useEffect(() => {
+    animUntilRef.current = performance.now() + 2400;
+  }, [animating]);
+
+  useFrame(() => {
+    if (performance.now() < animUntilRef.current) {
+      gl.shadowMap.needsUpdate = true;
+    }
+  });
 
   return null;
 }
@@ -349,8 +389,9 @@ function FenceAssembly() {
         blur={1.45}
         far={2.6}
         frames={1}
-        resolution={1024}
+        resolution={512}
       />
+      <ShadowMapController bakeKey={shadowBakeKey} animating={gateOpen || wicketOpen} />
     </group>
   );
 }
@@ -358,6 +399,8 @@ function FenceAssembly() {
 export function FenceScene() {
   const timeOfDay = useConfiguratorStore((s) => s.timeOfDay);
   const [isMobile, setIsMobile] = useState(false);
+  const composerRef = useRef<{ render: (delta?: number) => void } | null>(null);
+  const isEvening = timeOfDay === 'evening';
 
   useEffect(() => {
     const check = () => setIsMobile(window.innerWidth < 1024);
@@ -367,37 +410,45 @@ export function FenceScene() {
   }, []);
 
   return (
-    <Canvas
-      shadows
-      dpr={isMobile ? [1, 1.5] : [1, 2]}
-      camera={{ position: [0.20, 1.80, 13.8], fov: 39, near: 0.2, far: 180 }}
-      gl={{
-        preserveDrawingBuffer: true,
-        antialias: true,
-        powerPreference: 'high-performance',
-        toneMapping: THREE.ACESFilmicToneMapping,
-        toneMappingExposure: timeOfDay === 'evening' ? 1.0 : 1.02,
-      }}
-      style={{ width: '100%', height: '100%', touchAction: 'none' }}
-    >
-      <SceneLighting timeOfDay={timeOfDay} />
-      <FenceAssembly />
-      <CameraRig />
-      <ScreenshotController />
+    <div className="relative h-full w-full">
+      <Canvas
+        shadows="percentage"
+        dpr={isMobile ? [1, 1.25] : [1, 1.05]}
+        camera={{ position: [0.20, 1.80, 13.8], fov: 39, near: 0.2, far: 180 }}
+        gl={{
+          antialias: true,
+          powerPreference: 'high-performance',
+          toneMapping: THREE.ACESFilmicToneMapping,
+          toneMappingExposure: isEvening ? 1.0 : 1.02,
+        }}
+        style={{ width: '100%', height: '100%', touchAction: 'none' }}
+      >
+        <SceneLighting timeOfDay={timeOfDay} />
+        <FenceAssembly />
+        <CameraRig />
+        <ScreenshotController composerRef={composerRef} />
 
-      <EffectComposer multisampling={0}>
-        <Bloom
-          mipmapBlur
-          luminanceThreshold={1.18}
-          luminanceSmoothing={0.28}
-          intensity={timeOfDay === 'evening' ? 0.28 : 0.08}
-          radius={0.48}
-        />
-        <Vignette
-          offset={0.3}
-          darkness={timeOfDay === 'evening' ? 0.42 : 0.22}
-        />
-      </EffectComposer>
-    </Canvas>
+        {isEvening && (
+          <EffectComposer ref={composerRef as never} multisampling={0}>
+            <Bloom
+              mipmapBlur
+              resolutionScale={0.5}
+              luminanceThreshold={1.18}
+              luminanceSmoothing={0.28}
+              intensity={0.28}
+              radius={0.48}
+            />
+          </EffectComposer>
+        )}
+      </Canvas>
+      <div
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background: isEvening
+            ? 'radial-gradient(ellipse at center, transparent 58%, rgba(4,8,18,0.42) 100%)'
+            : 'radial-gradient(ellipse at center, transparent 66%, rgba(15,23,42,0.16) 100%)',
+        }}
+      />
+    </div>
   );
 }

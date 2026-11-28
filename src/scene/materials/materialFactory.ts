@@ -124,25 +124,24 @@ function loadTextureSafe(
   isColor: boolean,
   repeatX: number,
   repeatY: number,
-  onReady: (tex: THREE.Texture) => void,
   clamp = false,
-) {
-  loader.load(
-    withBase(url),
-    (tex) => {
-      tex.wrapS = clamp ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
-      tex.wrapT = clamp ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
-      tex.repeat.set(repeatX, repeatY);
-      tex.colorSpace = isColor ? THREE.SRGBColorSpace : THREE.NoColorSpace;
-      tex.anisotropy = 16;
-      tex.needsUpdate = true;
-      onReady(tex);
-    },
-    undefined,
-    () => {
-      // Fallback already in place
-    },
-  );
+): Promise<THREE.Texture | null> {
+  return new Promise((resolve) => {
+    loader.load(
+      withBase(url),
+      (tex) => {
+        tex.wrapS = clamp ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
+        tex.wrapT = clamp ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
+        tex.repeat.set(repeatX, repeatY);
+        tex.colorSpace = isColor ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+        tex.anisotropy = 4;
+        tex.needsUpdate = true;
+        resolve(tex);
+      },
+      undefined,
+      () => resolve(null),
+    );
+  });
 }
 
 export interface SceneTextures {
@@ -216,187 +215,57 @@ export function useSceneTextures(): SceneTextures {
       }
     };
 
-    loadTextureSafe(loader, '/textures/besser/albedo.webp', true, 1, 3, (t) => {
-      sets.besser.albedo = t;
-      commit();
-    });
-    loadTextureSafe(loader, '/textures/besser/normal.webp', false, 1, 3, (t) => {
-      sets.besser.normal = t;
-      commit();
-    });
-    loadTextureSafe(loader, '/textures/besser/roughness.webp', false, 1, 3, (t) => {
-      sets.besser.roughness = t;
-      commit();
-    });
+    // Batch texture updates into 2 clean commits (foliage/hero first, then remaining ground/props)
+    // to avoid 34 separate React re-renders & shader recompiles on startup/mobile.
+    const loadAndSet = (
+      url: string,
+      isColor: boolean,
+      rx: number,
+      ry: number,
+      assign: (t: THREE.Texture) => void,
+      clamp = false,
+    ) =>
+      loadTextureSafe(loader, url, isColor, rx, ry, clamp).then((t) => {
+        if (t) assign(t);
+      });
 
-    loadTextureSafe(loader, '/textures/paver/albedo.webp', true, 2.8, 3.75, (t) => {
-      sets.paver.albedo = t;
+    Promise.all([
+      loadAndSet('/textures/foliage/deciduous_leaf.webp', true, 1, 1, (t) => (sets.foliage.deciduousLeaf = t), true),
+      loadAndSet('/textures/foliage/deciduous_leaf_normal.webp', false, 1, 1, (t) => (sets.foliage.deciduousLeafNormal = t), true),
+      loadAndSet('/textures/foliage/pine_needle.webp', true, 1, 1, (t) => (sets.foliage.pineNeedle = t), true),
+      loadAndSet('/textures/foliage/pine_needle_normal.webp', false, 1, 1, (t) => (sets.foliage.pineNeedleNormal = t), true),
+      loadAndSet('/textures/foliage/thuja_needle.webp', true, 1, 1, (t) => (sets.foliage.thujaNeedle = t), true),
+      loadAndSet('/textures/foliage/thuja_needle_normal.webp', false, 1, 1, (t) => (sets.foliage.thujaNeedleNormal = t), true),
+      loadAndSet('/textures/besser/albedo.webp', true, 1, 3, (t) => (sets.besser.albedo = t)),
+      loadAndSet('/textures/besser/normal.webp', false, 1, 3, (t) => (sets.besser.normal = t)),
+      loadAndSet('/textures/besser/roughness.webp', false, 1, 3, (t) => (sets.besser.roughness = t)),
+      loadAndSet('/textures/paver/albedo.webp', true, 1, 1, (t) => (sets.paver.albedo = t)),
+      loadAndSet('/textures/paver/normal.webp', false, 1, 1, (t) => (sets.paver.normal = t)),
+      loadAndSet('/textures/paver/roughness.webp', false, 1, 1, (t) => (sets.paver.roughness = t)),
+    ]).then(() => {
       commit();
+      Promise.all([
+        loadAndSet('/textures/asphalt/albedo.webp', true, 22, 2, (t) => (sets.asphalt.albedo = t)),
+        loadAndSet('/textures/asphalt/normal.webp', false, 22, 2, (t) => (sets.asphalt.normal = t)),
+        loadAndSet('/textures/asphalt/roughness.webp', false, 22, 2, (t) => (sets.asphalt.roughness = t)),
+        loadAndSet('/textures/lawn/albedo.webp', true, 18, 18, (t) => (sets.lawn.albedo = t)),
+        loadAndSet('/textures/lawn/normal.webp', false, 18, 18, (t) => (sets.lawn.normal = t)),
+        loadAndSet('/textures/lawn/roughness.webp', false, 18, 18, (t) => (sets.lawn.roughness = t)),
+        loadAndSet('/textures/golden-oak/albedo.webp', true, 1.4, 1.4, (t) => (sets.goldenOak.albedo = t)),
+        loadAndSet('/textures/golden-oak/normal.webp', false, 1.4, 1.4, (t) => (sets.goldenOak.normal = t)),
+        loadAndSet('/textures/golden-oak/roughness.webp', false, 1.4, 1.4, (t) => (sets.goldenOak.roughness = t)),
+        loadAndSet('/textures/metal-grain/normal.webp', false, 3, 3, (t) => (sets.metalGrain.normal = t)),
+        loadAndSet('/textures/metal-grain/roughness.webp', false, 3, 3, (t) => (sets.metalGrain.roughness = t)),
+        loadAndSet('/textures/bark/albedo.webp', true, 1, 2, (t) => (sets.bark.albedo = t)),
+        loadAndSet('/textures/bark/normal.webp', false, 1, 2, (t) => (sets.bark.normal = t)),
+        loadAndSet('/textures/bark/roughness.webp', false, 1, 2, (t) => (sets.bark.roughness = t)),
+        loadAndSet('/textures/gravel/albedo.webp', true, 2, 1, (t) => (sets.gravel.albedo = t)),
+        loadAndSet('/textures/gravel/normal.webp', false, 2, 1, (t) => (sets.gravel.normal = t)),
+        loadAndSet('/textures/gravel/roughness.webp', false, 2, 1, (t) => (sets.gravel.roughness = t)),
+        loadAndSet('/textures/pine-bark/albedo.webp', true, 1, 2, (t) => (sets.pineBark.albedo = t)),
+        loadAndSet('/textures/pine-bark/normal.webp', false, 1, 2, (t) => (sets.pineBark.normal = t)),
+      ]).then(commit);
     });
-    loadTextureSafe(loader, '/textures/paver/normal.webp', false, 2.8, 3.75, (t) => {
-      sets.paver.normal = t;
-      commit();
-    });
-    loadTextureSafe(loader, '/textures/paver/roughness.webp', false, 2.8, 3.75, (t) => {
-      sets.paver.roughness = t;
-      commit();
-    });
-
-    loadTextureSafe(loader, '/textures/asphalt/albedo.webp', true, 22, 2, (t) => {
-      sets.asphalt.albedo = t;
-      commit();
-    });
-    loadTextureSafe(loader, '/textures/asphalt/normal.webp', false, 22, 2, (t) => {
-      sets.asphalt.normal = t;
-      commit();
-    });
-    loadTextureSafe(loader, '/textures/asphalt/roughness.webp', false, 22, 2, (t) => {
-      sets.asphalt.roughness = t;
-      commit();
-    });
-
-    loadTextureSafe(loader, '/textures/lawn/albedo.webp', true, 18, 18, (t) => {
-      sets.lawn.albedo = t;
-      commit();
-    });
-    loadTextureSafe(loader, '/textures/lawn/normal.webp', false, 18, 18, (t) => {
-      sets.lawn.normal = t;
-      commit();
-    });
-    loadTextureSafe(loader, '/textures/lawn/roughness.webp', false, 18, 18, (t) => {
-      sets.lawn.roughness = t;
-      commit();
-    });
-
-    loadTextureSafe(loader, '/textures/golden-oak/albedo.webp', true, 1.4, 1.4, (t) => {
-      sets.goldenOak.albedo = t;
-      commit();
-    });
-    loadTextureSafe(loader, '/textures/golden-oak/normal.webp', false, 1.4, 1.4, (t) => {
-      sets.goldenOak.normal = t;
-      commit();
-    });
-    loadTextureSafe(loader, '/textures/golden-oak/roughness.webp', false, 1.4, 1.4, (t) => {
-      sets.goldenOak.roughness = t;
-      commit();
-    });
-
-    loadTextureSafe(loader, '/textures/metal-grain/normal.webp', false, 3, 3, (t) => {
-      sets.metalGrain.normal = t;
-      commit();
-    });
-    loadTextureSafe(loader, '/textures/metal-grain/roughness.webp', false, 3, 3, (t) => {
-      sets.metalGrain.roughness = t;
-      commit();
-    });
-
-    loadTextureSafe(loader, '/textures/bark/albedo.webp', true, 1, 2, (t) => {
-      sets.bark.albedo = t;
-      commit();
-    });
-    loadTextureSafe(loader, '/textures/bark/normal.webp', false, 1, 2, (t) => {
-      sets.bark.normal = t;
-      commit();
-    });
-    loadTextureSafe(loader, '/textures/bark/roughness.webp', false, 1, 2, (t) => {
-      sets.bark.roughness = t;
-      commit();
-    });
-
-    loadTextureSafe(loader, '/textures/gravel/albedo.webp', true, 2, 1, (t) => {
-      sets.gravel.albedo = t;
-      commit();
-    });
-    loadTextureSafe(loader, '/textures/gravel/normal.webp', false, 2, 1, (t) => {
-      sets.gravel.normal = t;
-      commit();
-    });
-    loadTextureSafe(loader, '/textures/gravel/roughness.webp', false, 2, 1, (t) => {
-      sets.gravel.roughness = t;
-      commit();
-    });
-
-    loadTextureSafe(loader, '/textures/pine-bark/albedo.webp', true, 1, 2, (t) => {
-      sets.pineBark.albedo = t;
-      commit();
-    });
-    loadTextureSafe(loader, '/textures/pine-bark/normal.webp', false, 1, 2, (t) => {
-      sets.pineBark.normal = t;
-      commit();
-    });
-
-    loadTextureSafe(
-      loader,
-      '/textures/foliage/deciduous_leaf.webp',
-      true,
-      1,
-      1,
-      (t) => {
-        sets.foliage.deciduousLeaf = t;
-        commit();
-      },
-      true,
-    );
-    loadTextureSafe(
-      loader,
-      '/textures/foliage/deciduous_leaf_normal.webp',
-      false,
-      1,
-      1,
-      (t) => {
-        sets.foliage.deciduousLeafNormal = t;
-        commit();
-      },
-      true,
-    );
-    loadTextureSafe(
-      loader,
-      '/textures/foliage/pine_needle.webp',
-      true,
-      1,
-      1,
-      (t) => {
-        sets.foliage.pineNeedle = t;
-        commit();
-      },
-      true,
-    );
-    loadTextureSafe(
-      loader,
-      '/textures/foliage/pine_needle_normal.webp',
-      false,
-      1,
-      1,
-      (t) => {
-        sets.foliage.pineNeedleNormal = t;
-        commit();
-      },
-      true,
-    );
-    loadTextureSafe(
-      loader,
-      '/textures/foliage/thuja_needle.webp',
-      true,
-      1,
-      1,
-      (t) => {
-        sets.foliage.thujaNeedle = t;
-        commit();
-      },
-      true,
-    );
-    loadTextureSafe(
-      loader,
-      '/textures/foliage/thuja_needle_normal.webp',
-      false,
-      1,
-      1,
-      (t) => {
-        sets.foliage.thujaNeedleNormal = t;
-        commit();
-      },
-      true,
-    );
 
     return () => {
       mounted = false;

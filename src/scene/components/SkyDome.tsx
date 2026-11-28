@@ -40,14 +40,20 @@ const FRAG = /* glsl */ `
     vec3 fbDay = mix(vec3(0.78, 0.85, 0.93), vec3(0.24, 0.49, 0.82), pow(y, 0.55));
     vec3 fbEve = mix(vec3(0.18, 0.16, 0.25), vec3(0.03, 0.05, 0.12), pow(y, 0.5));
 
-    vec3 dayCol = uHasDayTex > 0.5 ? texture2D(uDayPano, uv).rgb : fbDay;
-    vec3 eveCol = uHasEveTex > 0.5 ? texture2D(uEvePano, uv).rgb : fbEve;
-
-    // Gentle contrast & luminance calibration for ACESFilmicToneMapping
-    dayCol = pow(dayCol, vec3(2.15)) * 1.18;
-    eveCol = pow(eveCol, vec3(2.15)) * 0.95;
-
-    vec3 col = mix(dayCol, eveCol, uEvening);
+    vec3 col;
+    if (uEvening < 0.01) {
+      vec3 dayCol = uHasDayTex > 0.5 ? texture2D(uDayPano, uv).rgb : fbDay;
+      col = (dayCol * dayCol) * 1.18;
+    } else if (uEvening > 0.99) {
+      vec3 eveCol = uHasEveTex > 0.5 ? texture2D(uEvePano, uv).rgb : fbEve;
+      col = (eveCol * eveCol) * 1.05;
+    } else {
+      vec3 dayCol = uHasDayTex > 0.5 ? texture2D(uDayPano, uv).rgb : fbDay;
+      vec3 eveCol = uHasEveTex > 0.5 ? texture2D(uEvePano, uv).rgb : fbEve;
+      dayCol = (dayCol * dayCol) * 1.18;
+      eveCol = (eveCol * eveCol) * 1.05;
+      col = mix(dayCol, eveCol, uEvening);
+    }
 
     // Subtle horizon atmospheric perspective blend so 3D ground meets panorama seamlessly
     vec3 horizonHaze = mix(vec3(0.56, 0.66, 0.78), vec3(0.05, 0.07, 0.13), uEvening);

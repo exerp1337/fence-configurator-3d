@@ -7,7 +7,7 @@ export const sharedShaderTime = { value: 0 };
  * subsurface translucency to MeshStandardMaterial foliage (compatible with InstancedMesh).
  */
 export function applyFoliageShader(
-  mat: THREE.MeshStandardMaterial,
+  mat: THREE.MeshStandardMaterial | THREE.MeshLambertMaterial,
   opts: { swayAmp?: number; crownHeight?: number; subsurface?: number; key: string },
 ) {
   const swayAmp = opts.swayAmp ?? 0.045;
@@ -66,10 +66,11 @@ export function applyFoliageShader(
       )
       .replace(
         '#include <opaque_fragment>',
-        `// Warm golden afternoon backlit leaf translucency
+        `// Warm golden afternoon backlit leaf translucency (NaN-safe on mobile Adreno/Mali GPUs)
         vec3 sunDirW = normalize(vec3(11.5, 8.2, 9.5));
         vec3 viewDirW = normalize(cameraPosition - vWorldPosFol);
-        float backLight = pow(max(dot(-viewDirW, sunDirW), 0.0), 3.2);
+        float d = clamp(dot(-viewDirW, sunDirW), 0.0, 1.0);
+        float backLight = d * d * d;
         outgoingLight += diffuseColor.rgb * vec3(1.05, 0.92, 0.45) * backLight * uSubsurface;
         #include <opaque_fragment>`,
       );
@@ -82,7 +83,7 @@ export function applyFoliageShader(
  * by blending organic dual-scale world-space tonal & roughness modulation.
  */
 export function applyAntiTileGroundShader(
-  mat: THREE.MeshStandardMaterial,
+  mat: THREE.MeshStandardMaterial | THREE.MeshLambertMaterial,
   opts: { strength?: number; scale?: number; key: string },
 ) {
   const strength = opts.strength ?? 0.16;

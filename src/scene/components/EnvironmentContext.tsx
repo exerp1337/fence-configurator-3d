@@ -75,18 +75,13 @@ const DECIDUOUS_TREES = [
   { pos: [15.5, 0, -10.5] as const, scale: 1.18, rotY: 3.6 },
   { pos: [16.0, 0, -3.0] as const, scale: 1.08, rotY: 4.5 },
   { pos: [2.2, 0, -20.0] as const, scale: 1.36, rotY: 2.2 },
-  { pos: [-22.0, 0, -16.5] as const, scale: 1.28, rotY: 1.1 },
-  { pos: [22.5, 0, -16.0] as const, scale: 1.24, rotY: 3.0 },
-  // Dense tree screen across the suburban street
-  { pos: [-15.5, 0, 19.2] as const, scale: 1.18, rotY: 1.2 },
+  // Across the suburban street (yard camera backdrop)
   { pos: [-8.0, 0, 20.2] as const, scale: 1.25, rotY: 3.1 },
   { pos: [-1.0, 0, 20.0] as const, scale: 1.18, rotY: 0.6 },
   { pos: [1.5, 0, 19.6] as const, scale: 1.14, rotY: 2.1 },
   { pos: [4.2, 0, 20.4] as const, scale: 1.26, rotY: 3.9 },
   { pos: [7.2, 0, 20.2] as const, scale: 1.22, rotY: 4.4 },
   { pos: [15.2, 0, 19.5] as const, scale: 1.14, rotY: 2.5 },
-  { pos: [-21.5, 0, 16.5] as const, scale: 1.2, rotY: 5.4 },
-  { pos: [22.0, 0, 15.5] as const, scale: 1.16, rotY: 1.7 },
 ];
 
 const PINE_TREES = [
@@ -96,16 +91,12 @@ const PINE_TREES = [
   { pos: [6.5, 0, -21.0] as const, scale: 1.28, rotY: 1.2 },
   { pos: [14.2, 0, -18.0] as const, scale: 1.18, rotY: 4.6 },
   { pos: [19.5, 0, -8.0] as const, scale: 1.12, rotY: 2.7 },
-  { pos: [-20.0, 0, -3.5] as const, scale: 1.08, rotY: 0.9 },
-  { pos: [20.5, 0, 2.5] as const, scale: 1.05, rotY: 5.0 },
-  { pos: [-19.5, 0, 4.5] as const, scale: 1.08, rotY: 3.2 },
   // Across the street
   { pos: [-12.0, 0, 22.4] as const, scale: 1.22, rotY: 1.4 },
   { pos: [-4.5, 0, 23.0] as const, scale: 1.26, rotY: 4.1 },
   { pos: [-0.8, 0, 21.8] as const, scale: 1.20, rotY: 5.2 },
   { pos: [3.2, 0, 22.5] as const, scale: 1.20, rotY: 2.3 },
   { pos: [11.0, 0, 22.0] as const, scale: 1.22, rotY: 0.8 },
-  { pos: [18.5, 0, 21.2] as const, scale: 1.15, rotY: 3.5 },
 ];
 
 const HEDGE_SEGMENTS: { pos: [number, number, number]; rotY: number; scaleXYZ?: [number, number, number] }[] = [
@@ -218,6 +209,37 @@ function createContactAoStripTexture(): THREE.CanvasTexture {
   return tex;
 }
 
+function FallbackForestTrees() {
+  return (
+    <group>
+      {DECIDUOUS_TREES.map((t, idx) => (
+        <group key={`fb-dec-${idx}`} position={[t.pos[0], t.pos[1], t.pos[2]]} scale={t.scale}>
+          <mesh position={[0, 1.8, 0]}>
+            <cylinderGeometry args={[0.14, 0.22, 3.6, 7]} />
+            <meshStandardMaterial color="#584637" roughness={0.9} />
+          </mesh>
+          <mesh position={[0, 5.2, 0]}>
+            <icosahedronGeometry args={[2.1, 1]} />
+            <meshStandardMaterial color="#3B5B35" roughness={0.85} />
+          </mesh>
+        </group>
+      ))}
+      {PINE_TREES.map((t, idx) => (
+        <group key={`fb-pine-${idx}`} position={[t.pos[0], t.pos[1], t.pos[2]]} scale={t.scale}>
+          <mesh position={[0, 2.4, 0]}>
+            <cylinderGeometry args={[0.12, 0.2, 4.8, 7]} />
+            <meshStandardMaterial color="#5A4232" roughness={0.9} />
+          </mesh>
+          <mesh position={[0, 6.2, 0]}>
+            <coneGeometry args={[1.9, 5.4, 8]} />
+            <meshStandardMaterial color="#2D4C30" roughness={0.85} />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  );
+}
+
 function FallbackThuja({ position, scale = 1 }: { position: readonly [number, number, number]; scale?: number }) {
   return (
     <group position={[position[0], position[1], position[2]]} scale={scale}>
@@ -249,56 +271,45 @@ function ThujasAndTopiaryInstancedGlb({ textures, isEvening }: { textures: Scene
 
   const barkMat = useMemo(
     () =>
-      new THREE.MeshStandardMaterial({
+      new THREE.MeshLambertMaterial({
         color: '#5A4535',
         map: textures.bark.albedo ?? null,
-        normalMap: textures.bark.normal ?? null,
-        roughness: 0.92,
       }),
     [textures.bark],
   );
 
   const needleTex = textures.foliage.thujaNeedle;
-  const needleNor = textures.foliage.thujaNeedleNormal;
   const foliageMat = useMemo(() => {
-    const m = new THREE.MeshStandardMaterial({
-      color: needleTex ? (isEvening ? '#6E856E' : '#AEC29E') : '#294D2F',
+    const m = new THREE.MeshLambertMaterial({
+      color: needleTex ? (isEvening ? '#7E967E' : '#AEC29E') : '#294D2F',
       map: needleTex ?? null,
-      normalMap: needleNor ?? null,
-      normalScale: new THREE.Vector2(0.75, 0.75),
-      alphaTest: needleTex ? 0.36 : 0.0,
+      alphaTest: needleTex ? 0.22 : 0.0,
       side: THREE.DoubleSide,
-      roughness: 0.72,
-      metalness: 0.02,
     });
     applyFoliageShader(m, { swayAmp: 0.022, crownHeight: 2.5, subsurface: isEvening ? 0.0 : 0.22, key: `thuja-${isEvening}` });
     return m;
-  }, [needleTex, needleNor, isEvening]);
+  }, [needleTex, isEvening]);
 
   const boxCoreMat = useMemo(
-    () => new THREE.MeshStandardMaterial({ color: isEvening ? '#152214' : '#1D331B', roughness: 0.94 }),
+    () => new THREE.MeshLambertMaterial({ color: isEvening ? '#1D2E1C' : '#1D331B' }),
     [isEvening],
   );
 
   const boxFolMat = useMemo(() => {
-    const m = new THREE.MeshStandardMaterial({
-      color: needleTex ? (isEvening ? '#485842' : '#8A9E72') : '#233D22',
+    const m = new THREE.MeshLambertMaterial({
+      color: needleTex ? (isEvening ? '#5C6E54' : '#8A9E72') : '#233D22',
       map: needleTex ?? null,
-      normalMap: needleNor ?? null,
-      normalScale: new THREE.Vector2(0.75, 0.75),
-      alphaTest: needleTex ? 0.36 : 0.0,
+      alphaTest: needleTex ? 0.22 : 0.0,
       side: THREE.DoubleSide,
-      roughness: 0.78,
-      metalness: 0.02,
     });
     applyFoliageShader(m, { swayAmp: 0.01, crownHeight: 0.8, subsurface: isEvening ? 0.0 : 0.14, key: `box-${isEvening}` });
     return m;
-  }, [needleTex, needleNor, isEvening]);
+  }, [needleTex, isEvening]);
 
   const depthMat = useMemo(
     () =>
       needleTex
-        ? new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: needleTex, alphaTest: 0.36 })
+        ? new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: needleTex, alphaTest: 0.22 })
         : undefined,
     [needleTex],
   );
@@ -369,94 +380,62 @@ function ForestTreesInstancedGlb({ textures, isEvening }: { textures: SceneTextu
 
   const barkMat = useMemo(
     () =>
-      new THREE.MeshStandardMaterial({
+      new THREE.MeshLambertMaterial({
         color: isEvening ? '#6B6056' : '#9E9082',
         map: textures.bark.albedo ?? null,
-        normalMap: textures.bark.normal ?? null,
-        roughnessMap: textures.bark.roughness ?? null,
-        roughness: 0.92,
       }),
     [textures.bark, isEvening],
   );
 
   const pineBarkMat = useMemo(
     () =>
-      new THREE.MeshStandardMaterial({
+      new THREE.MeshLambertMaterial({
         color: isEvening ? '#705A4A' : '#AE8E76',
         map: textures.pineBark.albedo ?? textures.bark.albedo ?? null,
-        normalMap: textures.pineBark.normal ?? textures.bark.normal ?? null,
-        roughness: 0.92,
       }),
     [textures.pineBark, textures.bark, isEvening],
   );
 
   const leafTex = textures.foliage.deciduousLeaf;
-  const leafNor = textures.foliage.deciduousLeafNormal;
-  // Muted dusty olive-green distant deciduous canopy + atmospheric depth compatibility
+  // Lightweight MeshLambertMaterial avoids 10x GGX+PMREM+normalMap overdraw on distant foliage (60 FPS + mobile reliable)
   const decCanopyMat = useMemo(() => {
-    const m = new THREE.MeshStandardMaterial({
-      color: leafTex ? (isEvening ? '#556953' : '#899B79') : '#3B6136',
+    const m = new THREE.MeshLambertMaterial({
+      color: leafTex ? (isEvening ? '#70846C' : '#899B79') : '#3B6136',
       map: leafTex ?? null,
-      normalMap: leafNor ?? null,
-      normalScale: new THREE.Vector2(0.85, 0.85),
-      alphaTest: leafTex ? 0.36 : 0.0,
+      alphaTest: leafTex ? 0.22 : 0.0,
       side: THREE.DoubleSide,
-      roughness: 0.68,
     });
     applyFoliageShader(m, { swayAmp: 0.065, crownHeight: 7.8, subsurface: isEvening ? 0.0 : 0.22, key: `dec-${isEvening}` });
     return m;
-  }, [leafTex, leafNor, isEvening]);
+  }, [leafTex, isEvening]);
 
   const pineTex = textures.foliage.pineNeedle;
-  const pineNor = textures.foliage.pineNeedleNormal;
   const pineCanopyMat = useMemo(() => {
-    const m = new THREE.MeshStandardMaterial({
-      color: pineTex ? (isEvening ? '#4C604E' : '#798E76') : '#284A2C',
+    const m = new THREE.MeshLambertMaterial({
+      color: pineTex ? (isEvening ? '#627864' : '#798E76') : '#284A2C',
       map: pineTex ?? null,
-      normalMap: pineNor ?? null,
-      normalScale: new THREE.Vector2(0.8, 0.8),
-      alphaTest: pineTex ? 0.35 : 0.0,
+      alphaTest: pineTex ? 0.22 : 0.0,
       side: THREE.DoubleSide,
-      roughness: 0.72,
     });
     applyFoliageShader(m, { swayAmp: 0.05, crownHeight: 10.0, subsurface: isEvening ? 0.0 : 0.18, key: `pine-${isEvening}` });
     return m;
-  }, [pineTex, pineNor, isEvening]);
+  }, [pineTex, isEvening]);
 
   const thujaTex = textures.foliage.thujaNeedle;
-  const thujaNor = textures.foliage.thujaNeedleNormal;
   const hedgeCoreMat = useMemo(
-    () => new THREE.MeshStandardMaterial({ color: isEvening ? '#152316' : '#1B341D', roughness: 0.94 }),
+    () => new THREE.MeshLambertMaterial({ color: isEvening ? '#152316' : '#1B341D' }),
     [isEvening],
   );
   const hedgeFolMat = useMemo(() => {
-    const m = new THREE.MeshStandardMaterial({
+    const m = new THREE.MeshLambertMaterial({
       color: thujaTex ? (isEvening ? '#5B705B' : '#AFC49E') : '#294D2F',
       map: thujaTex ?? null,
-      normalMap: thujaNor ?? null,
-      normalScale: new THREE.Vector2(0.7, 0.7),
-      alphaTest: thujaTex ? 0.36 : 0.0,
+      alphaTest: thujaTex ? 0.22 : 0.0,
       side: THREE.DoubleSide,
-      roughness: 0.74,
     });
     applyFoliageShader(m, { swayAmp: 0.015, crownHeight: 1.7, subsurface: isEvening ? 0.0 : 0.18, key: `hedge-${isEvening}` });
     return m;
-  }, [thujaTex, thujaNor, isEvening]);
-
-  const leafDepthMat = useMemo(
-    () =>
-      leafTex
-        ? new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: leafTex, alphaTest: 0.36 })
-        : undefined,
-    [leafTex],
-  );
-  const pineDepthMat = useMemo(
-    () =>
-      pineTex
-        ? new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: pineTex, alphaTest: 0.35 })
-        : undefined,
-    [pineTex],
-  );
+  }, [thujaTex, isEvening]);
 
   useLayoutEffect(() => {
     const dummy = new THREE.Object3D();
@@ -506,20 +485,20 @@ function ForestTreesInstancedGlb({ textures, isEvening }: { textures: SceneTextu
     <group>
       {decTrunkGeom && decCanopyGeom && (
         <>
-          <instancedMesh ref={decTrunkRef} args={[undefined, undefined, DECIDUOUS_TREES.length]} geometry={decTrunkGeom} material={barkMat} frustumCulled={false} castShadow />
-          <instancedMesh ref={decCanopyRef} args={[undefined, undefined, DECIDUOUS_TREES.length]} geometry={decCanopyGeom} material={decCanopyMat} customDepthMaterial={leafDepthMat} frustumCulled={false} castShadow receiveShadow />
+          <instancedMesh ref={decTrunkRef} args={[undefined, undefined, DECIDUOUS_TREES.length]} geometry={decTrunkGeom} material={barkMat} frustumCulled={false} />
+          <instancedMesh ref={decCanopyRef} args={[undefined, undefined, DECIDUOUS_TREES.length]} geometry={decCanopyGeom} material={decCanopyMat} frustumCulled={false} />
         </>
       )}
       {pineTrunkGeom && pineCanopyGeom && (
         <>
-          <instancedMesh ref={pineTrunkRef} args={[undefined, undefined, PINE_TREES.length]} geometry={pineTrunkGeom} material={pineBarkMat} frustumCulled={false} castShadow />
-          <instancedMesh ref={pineCanopyRef} args={[undefined, undefined, PINE_TREES.length]} geometry={pineCanopyGeom} material={pineCanopyMat} customDepthMaterial={pineDepthMat} frustumCulled={false} castShadow receiveShadow />
+          <instancedMesh ref={pineTrunkRef} args={[undefined, undefined, PINE_TREES.length]} geometry={pineTrunkGeom} material={pineBarkMat} frustumCulled={false} />
+          <instancedMesh ref={pineCanopyRef} args={[undefined, undefined, PINE_TREES.length]} geometry={pineCanopyGeom} material={pineCanopyMat} frustumCulled={false} />
         </>
       )}
       {hedgeCoreGeom && hedgeFolGeom && (
         <>
-          <instancedMesh ref={hedgeCoreRef} args={[undefined, undefined, HEDGE_SEGMENTS.length]} geometry={hedgeCoreGeom} material={hedgeCoreMat} frustumCulled={false} receiveShadow />
-          <instancedMesh ref={hedgeFolRef} args={[undefined, undefined, HEDGE_SEGMENTS.length]} geometry={hedgeFolGeom} material={hedgeFolMat} frustumCulled={false} receiveShadow />
+          <instancedMesh ref={hedgeCoreRef} args={[undefined, undefined, HEDGE_SEGMENTS.length]} geometry={hedgeCoreGeom} material={hedgeCoreMat} frustumCulled={false} />
+          <instancedMesh ref={hedgeFolRef} args={[undefined, undefined, HEDGE_SEGMENTS.length]} geometry={hedgeFolGeom} material={hedgeFolMat} frustumCulled={false} />
         </>
       )}
     </group>
@@ -581,10 +560,10 @@ function ShrubsAndGrassInstancedGlb({ isEvening }: { textures: SceneTextures; is
   return (
     <group>
       {shrubAsset && shrubMat && (
-        <instancedMesh ref={shrubRef} args={[undefined, undefined, SHRUB_INSTANCES.length]} geometry={shrubAsset.geometry} material={shrubMat} frustumCulled={false} castShadow receiveShadow />
+        <instancedMesh ref={shrubRef} args={[undefined, undefined, SHRUB_INSTANCES.length]} geometry={shrubAsset.geometry} material={shrubMat} frustumCulled={false} receiveShadow />
       )}
       {grassAsset && grassMat && (
-        <instancedMesh ref={grassRef} args={[undefined, undefined, GRASS_INSTANCES.length]} geometry={grassAsset.geometry} material={grassMat} frustumCulled={false} castShadow receiveShadow />
+        <instancedMesh ref={grassRef} args={[undefined, undefined, GRASS_INSTANCES.length]} geometry={grassAsset.geometry} material={grassMat} frustumCulled={false} receiveShadow />
       )}
     </group>
   );
@@ -688,19 +667,16 @@ function BollardsAndStreetLampsGlb({ isEvening }: { isEvening: boolean }) {
         <group key={`b-${idx}`}>
           <primitive object={bollards[idx]} position={pos} />
           {isEvening && (
-            <>
-              <mesh rotation={[-Math.PI / 2, 0, 0]} position={[pos[0], 0.009, pos[2]]} renderOrder={2}>
-                <planeGeometry args={[1.65, 1.65]} />
-                <meshBasicMaterial
-                  map={poolTex}
-                  transparent
-                  opacity={0.46}
-                  depthWrite={false}
-                  blending={THREE.AdditiveBlending}
-                />
-              </mesh>
-              <pointLight position={[pos[0], 0.42, pos[2]]} color="#FFAA52" intensity={0.62} distance={2.6} decay={2} />
-            </>
+            <mesh rotation={[-Math.PI / 2, 0, 0]} position={[pos[0], 0.009, pos[2]]} renderOrder={2}>
+              <planeGeometry args={[1.65, 1.65]} />
+              <meshBasicMaterial
+                map={poolTex}
+                transparent
+                opacity={0.48}
+                depthWrite={false}
+                blending={THREE.AdditiveBlending}
+              />
+            </mesh>
           )}
         </group>
       ))}
@@ -837,7 +813,6 @@ function CurbsInstancedGlb() {
       material={mat}
       frustumCulled={false}
       receiveShadow
-      castShadow
     />
   );
 }
@@ -895,34 +870,6 @@ function TerraceHouseGlb({ windowGlowMat, isEvening }: { windowGlowMat: THREE.Ma
   );
 }
 
-function makeScaledPaverMaterial(
-  paver: SceneTextures['paver'],
-  isEvening: boolean,
-  repeatX: number,
-  repeatY: number,
-  key: string,
-): THREE.MeshStandardMaterial {
-  const cloneTex = (tex?: THREE.Texture) => {
-    if (!tex) return null;
-    const c = tex.clone();
-    c.repeat.set(repeatX, repeatY);
-    c.anisotropy = 16;
-    c.needsUpdate = true;
-    return c;
-  };
-  const m = new THREE.MeshStandardMaterial({
-    color: isEvening ? '#828B99' : '#CAD4E0',
-    map: cloneTex(paver.albedo),
-    normalMap: cloneTex(paver.normal),
-    normalScale: new THREE.Vector2(1.55, 1.55),
-    roughnessMap: cloneTex(paver.roughness),
-    roughness: isEvening ? 0.68 : 0.74,
-    metalness: 0.05,
-  });
-  applyAntiTileGroundShader(m, { strength: 0.10, scale: 0.28, key: `paver-${key}-${isEvening}` });
-  return m;
-}
-
 function ContactAoStrips() {
   const aoTex = useMemo(() => createContactAoStripTexture(), []);
   const aoMat = useMemo(
@@ -969,49 +916,51 @@ function ContactAoStrips() {
   );
 }
 
+function createScaledPlaneGeometry(w: number, h: number, repX: number, repY: number): THREE.PlaneGeometry {
+  const geom = new THREE.PlaneGeometry(w, h);
+  const uv = geom.attributes.uv;
+  for (let i = 0; i < uv.count; i++) {
+    uv.setXY(i, uv.getX(i) * repX, uv.getY(i) * repY);
+  }
+  uv.needsUpdate = true;
+  return geom;
+}
+
 export function EnvironmentContext({ textures, timeOfDay }: EnvironmentContextProps) {
   const isEvening = timeOfDay === 'evening';
 
-  const paverDrivewayMat = useMemo(
-    () => makeScaledPaverMaterial(textures.paver, isEvening, 2.8, 3.75, 'front'),
-    [textures.paver, isEvening],
-  );
-  const paverSidewalkMat = useMemo(
-    () => makeScaledPaverMaterial(textures.paver, isEvening, 25.0, 0.86, 'sidewalk'),
-    [textures.paver, isEvening],
-  );
-  const paverYardDriveMat = useMemo(
-    () => makeScaledPaverMaterial(textures.paver, isEvening, 2.3, 4.8, 'yard-drive'),
-    [textures.paver, isEvening],
-  );
-  const paverWalkwayMat = useMemo(
-    () => makeScaledPaverMaterial(textures.paver, isEvening, 0.6, 4.35, 'walkway'),
-    [textures.paver, isEvening],
-  );
+  // Single shared paver material + shader program across all 4 paved surfaces
+  const paverMat = useMemo(() => {
+    const m = new THREE.MeshStandardMaterial({
+      color: isEvening ? '#828B99' : '#CAD4E0',
+      map: textures.paver.albedo ?? null,
+      normalMap: textures.paver.normal ?? null,
+      normalScale: new THREE.Vector2(1.55, 1.55),
+      roughnessMap: textures.paver.roughness ?? null,
+      roughness: isEvening ? 0.68 : 0.74,
+      metalness: 0.05,
+    });
+    applyAntiTileGroundShader(m, { strength: 0.10, scale: 0.28, key: `paver-${isEvening}` });
+    return m;
+  }, [textures.paver, isEvening]);
+
+  const sidewalkGeom = useMemo(() => createScaledPlaneGeometry(48, 1.66, 25.0, 0.86), []);
+  const frontDriveGeom = useMemo(() => createScaledPlaneGeometry(5.34, 7.2, 2.8, 3.75), []);
+  const yardDriveGeom = useMemo(() => createScaledPlaneGeometry(4.4, 9.2, 2.3, 4.8), []);
+  const walkwayGeom = useMemo(() => createScaledPlaneGeometry(1.15, 8.4, 0.6, 4.35), []);
 
   const asphaltMat = useMemo(() => {
-    const m = new THREE.MeshStandardMaterial({
+    const m = new THREE.MeshLambertMaterial({
       color: isEvening ? '#40454E' : '#5E636B',
       map: textures.asphalt.albedo ?? null,
-      normalMap: textures.asphalt.normal ?? null,
-      normalScale: new THREE.Vector2(0.65, 0.65),
-      roughnessMap: textures.asphalt.roughness ?? null,
-      roughness: 0.86,
-      metalness: 0.03,
     });
-    applyAntiTileGroundShader(m, { strength: 0.12, scale: 0.15, key: `asphalt-${isEvening}` });
     return m;
   }, [textures.asphalt, isEvening]);
 
   const lawnMat = useMemo(() => {
-    const m = new THREE.MeshStandardMaterial({
-      color: isEvening ? '#3A4D34' : '#789662',
+    const m = new THREE.MeshLambertMaterial({
+      color: isEvening ? '#495D42' : '#789662',
       map: textures.lawn.albedo ?? null,
-      normalMap: textures.lawn.normal ?? null,
-      normalScale: new THREE.Vector2(0.5, 0.5),
-      roughnessMap: textures.lawn.roughness ?? null,
-      roughness: 0.90,
-      metalness: 0.0,
     });
     applyAntiTileGroundShader(m, { strength: 0.18, scale: 0.14, key: `lawn-${isEvening}` });
     return m;
@@ -1061,25 +1010,16 @@ export function EnvironmentContext({ textures, timeOfDay }: EnvironmentContextPr
       </mesh>
 
       {/* Architectural Front Sidewalk along road curb (z = +7.15 .. +8.8) */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.005, 7.98]} material={paverSidewalkMat} receiveShadow>
-        <planeGeometry args={[48, 1.66]} />
-      </mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.005, 7.98]} geometry={sidewalkGeom} material={paverMat} receiveShadow />
 
-      {/* Zoned Front Entrance Driveway + Wicket Walkway (x = -2.62 .. +2.72, z = 0 .. +7.16)
-          Leaves lush emerald front lawns on the left (x < -2.62) & right (x > +2.72)! */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0.05, 0.005, 3.58]} material={paverDrivewayMat} receiveShadow>
-        <planeGeometry args={[5.34, 7.2]} />
-      </mesh>
+      {/* Zoned Front Entrance Driveway + Wicket Walkway */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0.05, 0.005, 3.58]} geometry={frontDriveGeom} material={paverMat} receiveShadow />
 
       {/* Inside yard driveway */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0.5, 0.004, -4.6]} material={paverYardDriveMat} receiveShadow>
-        <planeGeometry args={[4.4, 9.2]} />
-      </mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0.5, 0.004, -4.6]} geometry={yardDriveGeom} material={paverMat} receiveShadow />
 
       {/* Inside walkway from wicket */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-2.0, 0.004, -4.2]} material={paverWalkwayMat} receiveShadow>
-        <planeGeometry args={[1.15, 8.4]} />
-      </mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-2.0, 0.004, -4.2]} geometry={walkwayGeom} material={paverMat} receiveShadow />
 
       {/* Grounded contact AO strips along fence plinths and curbs */}
       <ContactAoStrips />
@@ -1099,11 +1039,21 @@ export function EnvironmentContext({ textures, timeOfDay }: EnvironmentContextPr
         </Suspense>
       </GlbErrorBoundary>
 
-      {/* Full 360° Botanical Landscaping: Thujas, Boxwood Topiary, Shrubs, Grass, Pines & Trees */}
+      {/* Isolated Suspense/Error boundaries per plant group so mobile never drops all greenery */}
       <GlbErrorBoundary fallback={fallbackThujas}>
         <Suspense fallback={fallbackThujas}>
           <ThujasAndTopiaryInstancedGlb textures={textures} isEvening={isEvening} />
+        </Suspense>
+      </GlbErrorBoundary>
+
+      <GlbErrorBoundary fallback={null}>
+        <Suspense fallback={null}>
           <ShrubsAndGrassInstancedGlb textures={textures} isEvening={isEvening} />
+        </Suspense>
+      </GlbErrorBoundary>
+
+      <GlbErrorBoundary fallback={<FallbackForestTrees />}>
+        <Suspense fallback={<FallbackForestTrees />}>
           <ForestTreesInstancedGlb textures={textures} isEvening={isEvening} />
         </Suspense>
       </GlbErrorBoundary>

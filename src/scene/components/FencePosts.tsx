@@ -410,6 +410,17 @@ export function FencePosts({
         ))
       )}
 
+      {/* Single shared warm entrance pointLight for evening facade glow (fast on Intel UHD & mobile) */}
+      {isEvening && hasLedCaps && posts.some((p) => p.isMainGatePost) && (
+        <pointLight
+          position={[0.5, postHeight - 0.15, width / 2 + 0.9]}
+          color="#FFA850"
+          intensity={1.15}
+          distance={8.5}
+          decay={1.8}
+        />
+      )}
+
       {/* Caps, LEDs, Plaques, Lights & Beacon */}
       {posts.map((post) => {
         const topY = postHeight;
@@ -450,16 +461,6 @@ export function FencePosts({
                 </Suspense>
               </GlbErrorBoundary>
             </group>
-
-            {showWarmLight && (
-              <pointLight
-                position={[0, topY - 0.06, width / 2 + 0.06]}
-                color="#FFA850"
-                intensity={isBesser ? 0.72 : 0.38}
-                distance={2.6}
-                decay={2}
-              />
-            )}
 
             {isBesser && showWarmLight && (
               <mesh position={[0, topY - 0.31, width / 2 + 0.004]} renderOrder={2}>

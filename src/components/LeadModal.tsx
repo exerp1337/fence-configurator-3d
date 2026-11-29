@@ -179,14 +179,14 @@ export function LeadModal() {
           </button>
         </div>
 
-        <div className="space-y-4 p-5">
+        <div className="space-y-3 p-4 sm:p-5">
           {/* 3D Canvas Screenshot Preview */}
           {capturedScreenshot && (
-            <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
+            <div className="max-h-44 sm:max-h-48 overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
               <img
                 src={capturedScreenshot}
                 alt="Скриншот 3D-проекта забора"
-                className="aspect-[16/9] w-full object-cover"
+                className="h-40 sm:h-44 w-full object-cover"
               />
             </div>
           )}

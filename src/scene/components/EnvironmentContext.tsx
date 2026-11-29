@@ -76,6 +76,7 @@ const DECIDUOUS_TREES = [
   { pos: [10.8, 0, -15.0] as const, scale: 1.24, rotY: 0.9 },
   { pos: [15.5, 0, -10.5] as const, scale: 1.18, rotY: 3.6 },
   { pos: [16.0, 0, -3.0] as const, scale: 1.08, rotY: 4.5 },
+  { pos: [21.0, 0, -13.5] as const, scale: 1.24, rotY: 1.7 },
   { pos: [2.2, 0, -20.0] as const, scale: 1.36, rotY: 2.2 },
   // Across the suburban street (yard camera backdrop)
   { pos: [-8.0, 0, 20.2] as const, scale: 1.25, rotY: 3.1 },
@@ -93,6 +94,7 @@ const PINE_TREES = [
   { pos: [6.5, 0, -21.0] as const, scale: 1.28, rotY: 1.2 },
   { pos: [14.2, 0, -18.0] as const, scale: 1.18, rotY: 4.6 },
   { pos: [19.5, 0, -8.0] as const, scale: 1.12, rotY: 2.7 },
+  { pos: [23.0, 0, -5.0] as const, scale: 1.18, rotY: 3.1 },
   // Across the street
   { pos: [-12.0, 0, 22.4] as const, scale: 1.22, rotY: 1.4 },
   { pos: [-4.5, 0, 23.0] as const, scale: 1.26, rotY: 4.1 },
@@ -111,7 +113,7 @@ const HEDGE_SEGMENTS: { pos: [number, number, number]; rotY: number; scaleXYZ?: 
     pos: [-11.5, 0, -1.0 - i * 2.5] as [number, number, number],
     rotY: Math.PI / 2,
   })),
-  ...Array.from({ length: 8 }, (_, i) => ({
+  ...Array.from({ length: 9 }, (_, i) => ({
     pos: [13.2, 0, -1.0 - i * 2.5] as [number, number, number],
     rotY: Math.PI / 2,
   })),
@@ -131,9 +133,9 @@ const STREET_LAMP_POSITIONS: { pos: [number, number, number]; rotY: number }[] =
 ];
 
 const GRAVEL_BED_PLACEMENTS: { pos: [number, number, number]; rotY: number; scale: [number, number, number] }[] = [
-  { pos: [-4.25, 0, 1.32], rotY: 0, scale: [0.85, 1, 0.85] },
+  { pos: [-3.92, 0, 1.32], rotY: 0, scale: [0.66, 1, 0.78] },
   { pos: [6.55, 0, 1.32], rotY: 0, scale: [0.95, 1, 0.85] },
-  { pos: [-4.05, 0, -1.65], rotY: 0, scale: [1, 1, 1] },
+  { pos: [-3.88, 0, -1.65], rotY: 0, scale: [0.66, 1, 0.85] },
   { pos: [6.55, 0, -1.6], rotY: 0, scale: [1, 1, 1] },
   { pos: [-4.05, 0, -4.85], rotY: Math.PI / 2, scale: [1.15, 1, 0.92] },
   { pos: [3.65, 0, -4.85], rotY: Math.PI / 2, scale: [1.15, 1, 0.92] },

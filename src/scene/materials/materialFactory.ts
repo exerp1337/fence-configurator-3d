@@ -352,10 +352,10 @@ export function useFenceMaterials(colorId: ColorId, textures: SceneTextures, tim
         });
 
     const besserMaterial = new THREE.MeshStandardMaterial({
-      color: '#D4D2CC',
+      color: '#DEDCD7',
       map: textures.besser.albedo ?? null,
       normalMap: textures.besser.normal ?? null,
-      normalScale: new THREE.Vector2(1.85, 1.85),
+      normalScale: new THREE.Vector2(1.15, 1.15),
       roughnessMap: textures.besser.roughness ?? null,
       roughness: 0.88,
       metalness: 0.02,

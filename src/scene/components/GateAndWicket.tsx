@@ -90,19 +90,19 @@ function GateRailGlb({
   beamCenterX,
   gateBottomY,
   totalBeamLength,
-  galvanizedMaterial,
+  railMaterial,
 }: {
   beamCenterX: number;
   gateBottomY: number;
   totalBeamLength: number;
-  galvanizedMaterial: THREE.Material;
+  railMaterial: THREE.Material;
 }) {
   const gltf = useAppGLTF(MODEL_PATHS.gateRail);
   const geom = useMemo(() => extractMeshGeometry(gltf.scene), [gltf.scene]);
 
   if (!geom) {
     return (
-      <mesh position={[beamCenterX, gateBottomY, 0]} material={galvanizedMaterial} castShadow receiveShadow>
+      <mesh position={[beamCenterX, gateBottomY, 0]} material={railMaterial} castShadow receiveShadow>
         <boxGeometry args={[totalBeamLength, 0.072, 0.078]} />
       </mesh>
     );
@@ -113,7 +113,7 @@ function GateRailGlb({
       position={[beamCenterX, gateBottomY - 0.034, 0]}
       scale={[totalBeamLength, 1, 1]}
       geometry={geom}
-      material={galvanizedMaterial}
+      material={railMaterial}
       castShadow
       receiveShadow
     />
@@ -251,7 +251,7 @@ export function GateAndWicket({
   );
 
   const railFallback = (
-    <mesh position={[beamCenterX, gateBottomY, 0]} material={galvanizedMaterial} castShadow receiveShadow>
+    <mesh position={[beamCenterX, gateBottomY, 0]} material={frameMaterial} castShadow receiveShadow>
       <boxGeometry args={[totalBeamLength, 0.072, 0.078]} />
     </mesh>
   );
@@ -363,7 +363,7 @@ export function GateAndWicket({
                   beamCenterX={beamCenterX}
                   gateBottomY={gateBottomY}
                   totalBeamLength={totalBeamLength}
-                  galvanizedMaterial={galvanizedMaterial}
+                  railMaterial={frameMaterial}
                 />
               </Suspense>
             </GlbErrorBoundary>
@@ -396,9 +396,9 @@ export function GateAndWicket({
                 <boxGeometry args={[leafWidth, 0.056, 0.06]} />
               </mesh>
 
-              <group position={[-leafWidth / 4 + 0.008, 0, 0]}>
+              <group position={[-leafWidth / 4 + 0.012, 0, 0]}>
                 <FenceInfill
-                  width={leafWidth / 2 - 0.095}
+                  width={leafWidth / 2 - 0.056}
                   height={gateHeight - 0.11}
                   fenceType={fenceType}
                   shtaketnikMode={shtaketnikMode}
@@ -408,9 +408,9 @@ export function GateAndWicket({
                   bottomClearance={0.056}
                 />
               </group>
-              <group position={[leafWidth / 4 - 0.008, 0, 0]}>
+              <group position={[leafWidth / 4 - 0.012, 0, 0]}>
                 <FenceInfill
-                  width={leafWidth / 2 - 0.095}
+                  width={leafWidth / 2 - 0.056}
                   height={gateHeight - 0.11}
                   fenceType={fenceType}
                   shtaketnikMode={shtaketnikMode}

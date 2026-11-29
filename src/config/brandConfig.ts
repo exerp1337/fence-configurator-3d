@@ -123,7 +123,7 @@ export const FENCE_TYPES: FenceTypeOption[] = [
   {
     id: 'jalousie',
     name: 'Жалюзи',
-    shortDesc: 'Z-ламели под углом — приватность и вентиляция',
+    shortDesc: 'Z-ламели под углом — приватность и продуваемость',
     privacyLabel: '95% приватности',
     basePricePerMeter: 265,
   },
@@ -137,7 +137,7 @@ export const FENCE_TYPES: FenceTypeOption[] = [
   {
     id: 'dpk',
     name: 'ДПК (композит)',
-    shortDesc: 'Террасная доска с фактурой дерева — не гниёт и не выцветает',
+    shortDesc: 'Композитная доска под дерево — не гниёт',
     privacyLabel: '100% приватности',
     basePricePerMeter: 295,
   },
@@ -151,14 +151,14 @@ export const FENCE_TYPES: FenceTypeOption[] = [
   {
     id: 'profnastil',
     name: 'Профнастил',
-    shortDesc: 'Глухой трапециевидный лист С20 с П-планкой',
+    shortDesc: 'Глухой лист С20 с верхней П-планкой',
     privacyLabel: '100% приватности',
     basePricePerMeter: 125,
   },
   {
     id: 'mesh3d',
     name: '3D-сетка',
-    shortDesc: 'Сварные секции с V-ребрами жесткости',
+    shortDesc: 'Сварные секции с V-ребрами жёсткости',
     privacyLabel: 'Полный обзор',
     basePricePerMeter: 95,
   },

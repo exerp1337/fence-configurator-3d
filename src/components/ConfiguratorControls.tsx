@@ -99,7 +99,7 @@ export function TypeSection() {
                       {item.privacyLabel}
                     </span>
                   </div>
-                  <p className="truncate text-xs text-slate-500">{item.shortDesc}</p>
+                  <p className="line-clamp-2 text-xs leading-snug text-slate-500">{item.shortDesc}</p>
                 </div>
               </div>
               <div className="shrink-0 text-right">

@@ -302,7 +302,7 @@ export function applyBesserStoneShader(
         `float bContactAO = mix(0.78, 1.0, smoothstep(0.0, 0.55, vWorldPosB.y));
         float bFace = clamp(dot(normal, vSunDirVB) * 0.5 + 0.5, 0.0, 1.0);
         vec3 bSculpt = mix(vec3(0.92, 0.96, 1.04), vec3(1.05, 1.01, 0.95), bFace);
-        float bToneVar = mix(0.93, 1.07, vBlockVar);
+        float bToneVar = mix(0.95, 1.05, vBlockVar);
         outgoingLight *= bContactAO * bToneVar * mix(bSculpt, vec3(0.95, 0.97, 1.02), uStoneEve);
         #include <opaque_fragment>`,
       );

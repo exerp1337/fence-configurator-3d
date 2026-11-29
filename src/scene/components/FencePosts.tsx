@@ -38,13 +38,13 @@ function createAddressTexture(numberText: string): THREE.CanvasTexture {
     ctx.strokeRect(18, 18, 476, 284);
 
     ctx.fillStyle = '#FAF7F2';
-    ctx.font = '700 156px system-ui, -apple-system, sans-serif';
+    ctx.font = '700 164px system-ui, -apple-system, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(numberText, 256, 134);
+    ctx.fillText(numberText, 256, 122);
 
-    ctx.fillStyle = '#E6DDD0';
-    ctx.font = '600 34px system-ui, -apple-system, sans-serif';
+    ctx.fillStyle = '#F5EFE6';
+    ctx.font = '700 44px system-ui, -apple-system, sans-serif';
     ctx.fillText('УЛ. БРЕСТСКАЯ', 256, 248);
   }
   const tex = new THREE.CanvasTexture(canvas);
@@ -68,13 +68,13 @@ function createAddressEmissiveTexture(numberText: string): THREE.CanvasTexture {
     ctx.strokeRect(18, 18, 476, 284);
 
     ctx.fillStyle = '#FFFFFF';
-    ctx.font = '700 156px system-ui, -apple-system, sans-serif';
+    ctx.font = '700 164px system-ui, -apple-system, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(numberText, 256, 134);
+    ctx.fillText(numberText, 256, 122);
 
-    ctx.fillStyle = '#D8D8D8';
-    ctx.font = '600 34px system-ui, -apple-system, sans-serif';
+    ctx.fillStyle = '#EAEAEA';
+    ctx.font = '700 44px system-ui, -apple-system, sans-serif';
     ctx.fillText('УЛ. БРЕСТСКАЯ', 256, 248);
   }
   const tex = new THREE.CanvasTexture(canvas);
@@ -515,7 +515,7 @@ export function FencePosts({
               </group>
             )}
 
-            {post.isAddressPost && (
+            {isBesser && post.isAddressPost && (
               <group position={[0, Math.min(1.52, postHeight * 0.70), width / 2 + 0.006]}>
                 {isEvening && hasLedCaps && (
                   <mesh position={[0, 0, -0.003]} renderOrder={2}>

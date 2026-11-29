@@ -48,6 +48,7 @@ function createAddressTexture(numberText: string): THREE.CanvasTexture {
     ctx.fillText('УЛ. БРЕСТСКАЯ', 256, 248);
   }
   const tex = new THREE.CanvasTexture(canvas);
+  tex.flipY = false;
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;
   tex.needsUpdate = true;
@@ -77,6 +78,7 @@ function createAddressEmissiveTexture(numberText: string): THREE.CanvasTexture {
     ctx.fillText('УЛ. БРЕСТСКАЯ', 256, 248);
   }
   const tex = new THREE.CanvasTexture(canvas);
+  tex.flipY = false;
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;
   tex.needsUpdate = true;
@@ -269,16 +271,16 @@ function BesserColumnsInstanced({
     if (!mesh || !geom) return;
     const dummy = new THREE.Object3D();
     let idx = 0;
-    for (const post of posts) {
+    posts.forEach((post, pIdx) => {
       for (let c = 0; c < courses; c++) {
         dummy.position.set(post.x, c * 0.19 * blockScaleY, 0);
-        // Rotate alternate courses by 90 deg for organic split-stone variety
-        dummy.rotation.set(0, (c % 2) * (Math.PI / 2), 0);
+        // Rotate each stacked course across all 4 faces for natural stone variety
+        dummy.rotation.set(0, ((c + pIdx * 3) % 4) * (Math.PI / 2), 0);
         dummy.scale.set(1, blockScaleY, 1);
         dummy.updateMatrix();
         mesh.setMatrixAt(idx++, dummy.matrix);
       }
-    }
+    });
     mesh.instanceMatrix.needsUpdate = true;
   }, [geom, posts, courses, blockScaleY]);
 

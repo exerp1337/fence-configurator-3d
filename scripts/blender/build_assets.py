@@ -85,41 +85,22 @@ def add_bevel_mod(obj, width=0.004, segments=2):
 
 
 # ---------------------------------------------------------------------------
-# 1. Split-face Besser Block (0.38 x 0.38 x 0.19 m, bottom-center origin)
+# 1. Architectural Beveled Besser Block (0.38 x 0.38 x 0.19 m, bottom-center origin)
 # ---------------------------------------------------------------------------
 def build_besser_block():
     clear_scene()
-    mat = ensure_material("besser_stone", (0.55, 0.54, 0.52, 1.0), metallic=0.03, roughness=0.88)
+    mat = ensure_material("besser_stone", (0.72, 0.71, 0.69, 1.0), metallic=0.02, roughness=0.88)
 
     bm = bmesh.new()
-    bmesh.ops.create_cube(bm, size=1.0)
-    # Scale to 0.38 x 0.38 x 0.19 and place bottom at z=0
-    bmesh.ops.scale(bm, vec=(0.38, 0.38, 0.19), verts=bm.verts)
-    bmesh.ops.translate(bm, vec=(0.0, 0.0, 0.095), verts=bm.verts)
-
-    # Subdivide side faces for realistic split-face rock relief
-    bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=5, use_grid_fill=True)
-
-    rng = random.Random(42)
-    for v in bm.verts:
-        # Leave top and bottom mortar edges crisp & flat, displace inner side faces
-        z_frac = v.co.z / 0.19
-        edge_fade = min(z_frac, 1.0 - z_frac) * 4.5
-        edge_fade = max(0.0, min(1.0, edge_fade))
-        on_x_face = abs(abs(v.co.x) - 0.19) < 0.002
-        on_y_face = abs(abs(v.co.y) - 0.19) < 0.002
-        if (on_x_face or on_y_face) and edge_fade > 0.05:
-            chip = rng.uniform(-0.006, 0.011) * edge_fade
-            if on_x_face:
-                v.co.x += math.copysign(chip, v.co.x)
-            if on_y_face:
-                v.co.y += math.copysign(chip, v.co.y)
-
-    # Subtle recessed mortar chamfer at top & bottom
-    for v in bm.verts:
-        if v.co.z < 0.006 or v.co.z > 0.184:
-            v.co.x *= 0.985
-            v.co.y *= 0.985
+    for sx, sy, sz, cz in (
+        (0.370, 0.370, 0.0045, 0.00225),
+        (0.370, 0.370, 0.0045, 0.18775),
+        (0.380, 0.380, 0.1810, 0.09500),
+    ):
+        res = bmesh.ops.create_cube(bm, size=1.0)
+        verts = res["verts"]
+        bmesh.ops.scale(bm, vec=(sx, sy, sz), verts=verts)
+        bmesh.ops.translate(bm, vec=(0.0, 0.0, cz), verts=verts)
 
     mesh = bpy.data.meshes.new("BesserBlock")
     bm.to_mesh(mesh)
@@ -128,7 +109,19 @@ def build_besser_block():
     obj = bpy.data.objects.new("besser_block", mesh)
     bpy.context.collection.objects.link(obj)
     obj.data.materials.append(mat)
-    finalize_and_export([obj], "besser_block.glb")
+    add_bevel_mod(obj, width=0.005, segments=2)
+
+    bpy.ops.object.select_all(action="DESELECT")
+    obj.select_set(True)
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.object.shade_smooth()
+    bpy.ops.object.modifier_apply(modifier="Bevel")
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.cube_project(cube_size=0.76)
+    bpy.ops.object.mode_set(mode="OBJECT")
+
+    finalize_and_export([obj], "besser_block.glb", apply_bevel_uv=False)
 
 
 # ---------------------------------------------------------------------------

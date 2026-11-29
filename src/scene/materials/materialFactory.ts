@@ -127,6 +127,7 @@ function loadTextureSafe(
   repeatX: number,
   repeatY: number,
   clamp = false,
+  anisotropy = 4,
 ): Promise<THREE.Texture | null> {
   return new Promise((resolve) => {
     loader.load(
@@ -136,7 +137,7 @@ function loadTextureSafe(
         tex.wrapT = clamp ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
         tex.repeat.set(repeatX, repeatY);
         tex.colorSpace = isColor ? THREE.SRGBColorSpace : THREE.NoColorSpace;
-        tex.anisotropy = 4;
+        tex.anisotropy = anisotropy;
         tex.needsUpdate = true;
         resolve(tex);
       },
@@ -226,8 +227,9 @@ export function useSceneTextures(): SceneTextures {
       ry: number,
       assign: (t: THREE.Texture) => void,
       clamp = false,
+      anisotropy = 4,
     ) =>
-      loadTextureSafe(loader, url, isColor, rx, ry, clamp).then((t) => {
+      loadTextureSafe(loader, url, isColor, rx, ry, clamp, anisotropy).then((t) => {
         if (t) assign(t);
       });
 
@@ -238,12 +240,12 @@ export function useSceneTextures(): SceneTextures {
       loadAndSet('/textures/foliage/pine_needle_normal.webp', false, 1, 1, (t) => (sets.foliage.pineNeedleNormal = t), true),
       loadAndSet('/textures/foliage/thuja_needle.webp', true, 1, 1, (t) => (sets.foliage.thujaNeedle = t), true),
       loadAndSet('/textures/foliage/thuja_needle_normal.webp', false, 1, 1, (t) => (sets.foliage.thujaNeedleNormal = t), true),
-      loadAndSet('/textures/besser/albedo.webp', true, 1, 3, (t) => (sets.besser.albedo = t)),
-      loadAndSet('/textures/besser/normal.webp', false, 1, 3, (t) => (sets.besser.normal = t)),
-      loadAndSet('/textures/besser/roughness.webp', false, 1, 3, (t) => (sets.besser.roughness = t)),
-      loadAndSet('/textures/paver/albedo.webp', true, 1, 1, (t) => (sets.paver.albedo = t)),
-      loadAndSet('/textures/paver/normal.webp', false, 1, 1, (t) => (sets.paver.normal = t)),
-      loadAndSet('/textures/paver/roughness.webp', false, 1, 1, (t) => (sets.paver.roughness = t)),
+      loadAndSet('/textures/besser/albedo.webp', true, 1, 1, (t) => (sets.besser.albedo = t), false, 8),
+      loadAndSet('/textures/besser/normal.webp', false, 1, 1, (t) => (sets.besser.normal = t), false, 8),
+      loadAndSet('/textures/besser/roughness.webp', false, 1, 1, (t) => (sets.besser.roughness = t), false, 8),
+      loadAndSet('/textures/paver/albedo.webp', true, 1, 1, (t) => (sets.paver.albedo = t), false, 8),
+      loadAndSet('/textures/paver/normal.webp', false, 1, 1, (t) => (sets.paver.normal = t), false, 8),
+      loadAndSet('/textures/paver/roughness.webp', false, 1, 1, (t) => (sets.paver.roughness = t), false, 8),
     ]).then(() => {
       commit();
       Promise.all([
@@ -350,21 +352,21 @@ export function useFenceMaterials(colorId: ColorId, textures: SceneTextures, tim
         });
 
     const besserMaterial = new THREE.MeshStandardMaterial({
-      color: '#B5B2AB',
+      color: '#D4D2CC',
       map: textures.besser.albedo ?? null,
       normalMap: textures.besser.normal ?? null,
-      normalScale: new THREE.Vector2(1.48, 1.48),
+      normalScale: new THREE.Vector2(1.85, 1.85),
       roughnessMap: textures.besser.roughness ?? null,
-      roughness: 0.84,
-      metalness: 0.03,
-      envMapIntensity: isEvening ? 0.50 : 0.72,
+      roughness: 0.88,
+      metalness: 0.02,
+      envMapIntensity: isEvening ? 0.48 : 0.68,
     });
     applyBesserStoneShader(besserMaterial, { isEvening, key: `besser-${isEvening}` });
 
     const concreteMaterial = new THREE.MeshStandardMaterial({
       color: '#797C80',
       normalMap: textures.besser.normal ?? null,
-      normalScale: new THREE.Vector2(0.25, 0.25),
+      normalScale: new THREE.Vector2(0.35, 0.35),
       roughness: 0.82,
       metalness: 0.04,
       envMapIntensity: isEvening ? 0.45 : 0.65,

@@ -234,8 +234,8 @@ export function applyArchitecturalMetalShader(
 }
 
 /**
- * Adds ground-contact AO and subtle warm sun-facing vs cool shadow-side tonal contrast
- * to split-face Besser masonry blocks (InstancedMesh-safe).
+ * Adds ground-contact AO, subtle warm sun-facing vs cool shadow-side tonal contrast,
+ * and per-course deterministic UV/tonal variation to split-face Besser blocks (InstancedMesh-safe).
  */
 export function applyBesserStoneShader(
   mat: THREE.MeshStandardMaterial,
@@ -243,7 +243,7 @@ export function applyBesserStoneShader(
 ) {
   const isEvening = opts.isEvening;
 
-  mat.customProgramCacheKey = () => `besser-stone-v1-${opts.key}`;
+  mat.customProgramCacheKey = () => `besser-stone-v2-${opts.key}`;
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uStoneEve = { value: isEvening ? 1.0 : 0.0 };
 
@@ -252,7 +252,8 @@ export function applyBesserStoneShader(
         '#include <common>',
         `#include <common>
         varying vec3 vWorldPosB;
-        varying vec3 vSunDirVB;`,
+        varying vec3 vSunDirVB;
+        varying float vBlockVar;`,
       )
       .replace(
         '#include <begin_vertex>',
@@ -260,10 +261,31 @@ export function applyBesserStoneShader(
         vec4 bWp = vec4(transformed, 1.0);
         #ifdef USE_INSTANCING
           bWp = instanceMatrix * bWp;
+          vec4 bInstOrigin = modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+        #else
+          vec4 bInstOrigin = modelMatrix * vec4(0.0, 0.0, 0.0, 1.0);
         #endif
         bWp = modelMatrix * bWp;
         vWorldPosB = bWp.xyz;
-        vSunDirVB = normalize((viewMatrix * vec4(${SUN_DIR_LITERAL}, 0.0)).xyz);`,
+        vSunDirVB = normalize((viewMatrix * vec4(${SUN_DIR_LITERAL}, 0.0)).xyz);
+
+        float bCid = floor(bInstOrigin.y * 5.2 + 0.25)
+                   + floor(bInstOrigin.x * 2.0 + 20.5) * 31.0
+                   + floor(bInstOrigin.z * 2.0 + 20.5) * 97.0;
+        vec2 bUvShift = vec2(
+          fract(sin(bCid * 127.1) * 43758.5453),
+          fract(sin(bCid * 311.7) * 43758.5453)
+        );
+        #ifdef USE_MAP
+          vMapUv += bUvShift;
+        #endif
+        #ifdef USE_NORMALMAP
+          vNormalMapUv += bUvShift;
+        #endif
+        #ifdef USE_ROUGHNESSMAP
+          vRoughnessMapUv += bUvShift;
+        #endif
+        vBlockVar = fract(sin(bCid * 74.7) * 43758.5453);`,
       );
 
     shader.fragmentShader = shader.fragmentShader
@@ -272,14 +294,16 @@ export function applyBesserStoneShader(
         `#include <common>
         uniform float uStoneEve;
         varying vec3 vWorldPosB;
-        varying vec3 vSunDirVB;`,
+        varying vec3 vSunDirVB;
+        varying float vBlockVar;`,
       )
       .replace(
         '#include <opaque_fragment>',
         `float bContactAO = mix(0.78, 1.0, smoothstep(0.0, 0.55, vWorldPosB.y));
         float bFace = clamp(dot(normal, vSunDirVB) * 0.5 + 0.5, 0.0, 1.0);
         vec3 bSculpt = mix(vec3(0.92, 0.96, 1.04), vec3(1.05, 1.01, 0.95), bFace);
-        outgoingLight *= bContactAO * mix(bSculpt, vec3(0.95, 0.97, 1.02), uStoneEve);
+        float bToneVar = mix(0.93, 1.07, vBlockVar);
+        outgoingLight *= bContactAO * bToneVar * mix(bSculpt, vec3(0.95, 0.97, 1.02), uStoneEve);
         #include <opaque_fragment>`,
       );
   };

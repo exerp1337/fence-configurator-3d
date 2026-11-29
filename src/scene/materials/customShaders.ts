@@ -2,24 +2,28 @@ import * as THREE from 'three';
 
 export const sharedShaderTime = { value: 0 };
 
+const SUN_DIR_LITERAL = 'normalize(vec3(14.5, 7.2, 5.2))';
+
 /**
- * Adds gentle living breeze sway, vertical crown AO depth, and warm golden backlit
- * subsurface translucency to MeshStandardMaterial foliage (compatible with InstancedMesh).
+ * Adds gentle living breeze sway, vertical crown AO depth, sunlit warmth vs cool lower shade,
+ * and NaN-safe golden backlit leaf translucency to foliage materials (compatible with InstancedMesh).
  */
 export function applyFoliageShader(
   mat: THREE.MeshStandardMaterial | THREE.MeshLambertMaterial,
-  opts: { swayAmp?: number; crownHeight?: number; subsurface?: number; key: string },
+  opts: { swayAmp?: number; crownHeight?: number; subsurface?: number; isEvening?: boolean; key: string },
 ) {
   const swayAmp = opts.swayAmp ?? 0.045;
   const crownHeight = opts.crownHeight ?? 7.5;
   const subsurface = opts.subsurface ?? 0.32;
+  const isEvening = Boolean(opts.isEvening);
 
-  mat.customProgramCacheKey = () => `foliage-${opts.key}`;
+  mat.customProgramCacheKey = () => `foliage-v2-${opts.key}`;
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = sharedShaderTime;
     shader.uniforms.uSwayAmp = { value: swayAmp };
     shader.uniforms.uCrownH = { value: crownHeight };
     shader.uniforms.uSubsurface = { value: subsurface };
+    shader.uniforms.uEvening = { value: isEvening ? 1.0 : 0.0 };
 
     shader.vertexShader = shader.vertexShader
       .replace(
@@ -53,25 +57,28 @@ export function applyFoliageShader(
         `#include <common>
         uniform float uCrownH;
         uniform float uSubsurface;
+        uniform float uEvening;
         varying float vCrownY;
         varying vec3 vWorldPosFol;`,
       )
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
-        // Rich inner-crown ambient occlusion & sunlit upper crown warmth
+        // Rich inner-crown ambient occlusion, cool lower shade & warm sunlit upper tips
         float hFrac = clamp(vCrownY / max(0.5, uCrownH), 0.0, 1.0);
-        float crownAO = mix(0.62, 1.08, smoothstep(0.05, 0.88, hFrac));
-        diffuseColor.rgb *= crownAO;`,
+        float grad = smoothstep(0.04, 0.86, hFrac);
+        float crownAO = mix(0.56, 1.14, grad);
+        vec3 shadeTint = mix(vec3(0.88, 0.94, 1.05), vec3(1.06, 1.02, 0.90), grad);
+        diffuseColor.rgb *= crownAO * mix(shadeTint, vec3(0.92, 0.96, 1.06), uEvening);`,
       )
       .replace(
         '#include <opaque_fragment>',
-        `// Warm golden afternoon backlit leaf translucency (NaN-safe on mobile Adreno/Mali GPUs)
-        vec3 sunDirW = normalize(vec3(11.5, 8.2, 9.5));
+        `// Warm golden backlit leaf translucency (strictly NaN-safe for mobile Adreno/Mali GPUs)
+        vec3 sunDirW = ${SUN_DIR_LITERAL};
         vec3 viewDirW = normalize(cameraPosition - vWorldPosFol);
         float d = clamp(dot(-viewDirW, sunDirW), 0.0, 1.0);
         float backLight = d * d * d;
-        outgoingLight += diffuseColor.rgb * vec3(1.05, 0.92, 0.45) * backLight * uSubsurface;
+        outgoingLight += diffuseColor.rgb * vec3(1.08, 0.92, 0.44) * backLight * uSubsurface;
         #include <opaque_fragment>`,
       );
   };
@@ -79,20 +86,25 @@ export function applyFoliageShader(
 }
 
 /**
- * Eliminates repetitive UV grid tiling on large lawn & concrete paver surfaces
- * by blending organic dual-scale world-space tonal & roughness modulation.
+ * Eliminates repetitive UV tiling on large lawn & paver surfaces and optionally modulates
+ * MeshStandardMaterial roughness with organic dry/damp patches for sunlit & twilight sheen.
  */
 export function applyAntiTileGroundShader(
   mat: THREE.MeshStandardMaterial | THREE.MeshLambertMaterial,
-  opts: { strength?: number; scale?: number; key: string },
+  opts: { strength?: number; scale?: number; roughnessMod?: number; dampSheen?: number; isEvening?: boolean; key: string },
 ) {
   const strength = opts.strength ?? 0.16;
   const scale = opts.scale ?? 0.18;
+  const roughnessMod = opts.roughnessMod ?? 0.0;
+  const dampSheen = opts.dampSheen ?? 0.0;
+  const hasRoughMod = roughnessMod > 0 || dampSheen > 0;
 
-  mat.customProgramCacheKey = () => `ground-${opts.key}`;
+  mat.customProgramCacheKey = () => `ground-v2-${opts.key}`;
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uMacroStrength = { value: strength };
     shader.uniforms.uMacroScale = { value: scale };
+    shader.uniforms.uRoughMod = { value: roughnessMod };
+    shader.uniforms.uDampSheen = { value: dampSheen };
 
     shader.vertexShader = shader.vertexShader
       .replace(
@@ -103,7 +115,11 @@ export function applyAntiTileGroundShader(
       .replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
-        vec4 gWp = modelMatrix * vec4(transformed, 1.0);
+        vec4 gWp = vec4(transformed, 1.0);
+        #ifdef USE_INSTANCING
+          gWp = instanceMatrix * gWp;
+        #endif
+        gWp = modelMatrix * gWp;
         vGroundXZ = gWp.xz;`,
       );
 
@@ -113,6 +129,8 @@ export function applyAntiTileGroundShader(
         `#include <common>
         uniform float uMacroStrength;
         uniform float uMacroScale;
+        uniform float uRoughMod;
+        uniform float uDampSheen;
         varying vec2 vGroundXZ;
         float gHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         float gNoise(vec2 p) {
@@ -129,6 +147,140 @@ export function applyAntiTileGroundShader(
         float nB = gNoise(vGroundXZ * uMacroScale * 2.7 + vec2(5.2, 1.9));
         float macro = (nA * 0.65 + nB * 0.35) - 0.5;
         diffuseColor.rgb *= (1.0 + macro * uMacroStrength * 2.0);`,
+      );
+
+    if (hasRoughMod) {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <roughnessmap_fragment>',
+        `#include <roughnessmap_fragment>
+        float rNA = gNoise(vGroundXZ * uMacroScale * 1.45 + vec2(3.1, 7.4));
+        float rNB = gNoise(vGroundXZ * uMacroScale * 3.1 + vec2(9.7, 2.3));
+        float rMacro = (rNA * 0.6 + rNB * 0.4) - 0.5;
+        float dampMask = smoothstep(0.50, 0.80, rNA);
+        roughnessFactor = clamp(roughnessFactor + rMacro * uRoughMod - dampMask * uDampSheen, 0.18, 0.92);`,
+      );
+    }
+  };
+  mat.needsUpdate = true;
+}
+
+/**
+ * Adds soft base contact grounding AO, sky Fresnel rim light, and crisp Blinn-Phong
+ * grazing sunlight specular highlights to architectural fence metals & slats (InstancedMesh-safe).
+ */
+export function applyArchitecturalMetalShader(
+  mat: THREE.MeshStandardMaterial,
+  opts: { isEvening: boolean; specularStrength?: number; rimStrength?: number; key: string },
+) {
+  const isEvening = opts.isEvening;
+  const specStr = opts.specularStrength ?? 0.36;
+  const rimStr = opts.rimStrength ?? 0.24;
+
+  mat.customProgramCacheKey = () => `arch-metal-v1-${opts.key}`;
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uMetalEve = { value: isEvening ? 1.0 : 0.0 };
+    shader.uniforms.uSpecStr = { value: specStr };
+    shader.uniforms.uRimStr = { value: rimStr };
+
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+        varying vec3 vWorldPosM;
+        varying vec3 vSunDirVM;`,
+      )
+      .replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+        vec4 mWp = vec4(transformed, 1.0);
+        #ifdef USE_INSTANCING
+          mWp = instanceMatrix * mWp;
+        #endif
+        mWp = modelMatrix * mWp;
+        vWorldPosM = mWp.xyz;
+        vSunDirVM = normalize((viewMatrix * vec4(${SUN_DIR_LITERAL}, 0.0)).xyz);`,
+      );
+
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+        uniform float uMetalEve;
+        uniform float uSpecStr;
+        uniform float uRimStr;
+        varying vec3 vWorldPosM;
+        varying vec3 vSunDirVM;`,
+      )
+      .replace(
+        '#include <opaque_fragment>',
+        `vec3 mViewDir = normalize(vViewPosition);
+        float mContactAO = mix(0.84, 1.0, smoothstep(0.0, 0.42, vWorldPosM.y));
+        float mF = clamp(1.0 - clamp(dot(normal, mViewDir), 0.0, 1.0), 0.0, 1.0);
+        float mF3 = mF * mF * mF;
+        vec3 mRimCol = mix(vec3(0.73, 0.84, 1.0), vec3(0.42, 0.55, 0.83), uMetalEve);
+        vec3 mHalf = normalize(vSunDirVM + mViewDir);
+        float mNdh = clamp(dot(normal, mHalf), 0.0, 1.0);
+        float mNdh2 = mNdh * mNdh;
+        float mNdh4 = mNdh2 * mNdh2;
+        float mNdh16 = mNdh4 * mNdh4 * mNdh4 * mNdh4;
+        float mSunFacing = smoothstep(-0.05, 0.35, dot(normal, vSunDirVM));
+        outgoingLight *= mContactAO;
+        outgoingLight += mRimCol * mF3 * uRimStr;
+        outgoingLight += vec3(1.0, 0.94, 0.83) * mNdh16 * mSunFacing * uSpecStr * (1.0 - uMetalEve * 0.85);
+        #include <opaque_fragment>`,
+      );
+  };
+  mat.needsUpdate = true;
+}
+
+/**
+ * Adds ground-contact AO and subtle warm sun-facing vs cool shadow-side tonal contrast
+ * to split-face Besser masonry blocks (InstancedMesh-safe).
+ */
+export function applyBesserStoneShader(
+  mat: THREE.MeshStandardMaterial,
+  opts: { isEvening: boolean; key: string },
+) {
+  const isEvening = opts.isEvening;
+
+  mat.customProgramCacheKey = () => `besser-stone-v1-${opts.key}`;
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uStoneEve = { value: isEvening ? 1.0 : 0.0 };
+
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+        varying vec3 vWorldPosB;
+        varying vec3 vSunDirVB;`,
+      )
+      .replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+        vec4 bWp = vec4(transformed, 1.0);
+        #ifdef USE_INSTANCING
+          bWp = instanceMatrix * bWp;
+        #endif
+        bWp = modelMatrix * bWp;
+        vWorldPosB = bWp.xyz;
+        vSunDirVB = normalize((viewMatrix * vec4(${SUN_DIR_LITERAL}, 0.0)).xyz);`,
+      );
+
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+        uniform float uStoneEve;
+        varying vec3 vWorldPosB;
+        varying vec3 vSunDirVB;`,
+      )
+      .replace(
+        '#include <opaque_fragment>',
+        `float bContactAO = mix(0.78, 1.0, smoothstep(0.0, 0.55, vWorldPosB.y));
+        float bFace = clamp(dot(normal, vSunDirVB) * 0.5 + 0.5, 0.0, 1.0);
+        vec3 bSculpt = mix(vec3(0.92, 0.96, 1.04), vec3(1.05, 1.01, 0.95), bFace);
+        outgoingLight *= bContactAO * mix(bSculpt, vec3(0.95, 0.97, 1.02), uStoneEve);
+        #include <opaque_fragment>`,
       );
   };
   mat.needsUpdate = true;

@@ -36,7 +36,7 @@ function ProceduralEnvironment({ timeOfDay }: { timeOfDay: TimeOfDay }) {
   return (
     <>
       <color attach="background" args={[isEvening ? '#0E1523' : '#DDE4EC']} />
-      <Environment frames={1} resolution={256} environmentIntensity={isEvening ? 0.20 : 0.50}>
+      <Environment frames={1} resolution={256} environmentIntensity={isEvening ? 0.22 : 0.68}>
         <Lightformer
           form="rect"
           intensity={isEvening ? 0.6 : 2.2}
@@ -66,7 +66,7 @@ function ProceduralEnvironment({ timeOfDay }: { timeOfDay: TimeOfDay }) {
   );
 }
 
-function SceneLighting({ timeOfDay }: { timeOfDay: TimeOfDay }) {
+function SceneLighting({ timeOfDay, isMobile }: { timeOfDay: TimeOfDay; isMobile: boolean }) {
   const isEvening = timeOfDay === 'evening';
   const hdriUrl = withBase(isEvening ? '/hdri/evening.hdr' : '/hdri/day.hdr');
 
@@ -77,7 +77,7 @@ function SceneLighting({ timeOfDay }: { timeOfDay: TimeOfDay }) {
   return (
     <>
       <color attach="background" args={[isEvening ? '#0B101D' : '#9BB5D4']} />
-      <fog attach="fog" args={[isEvening ? '#0B101D' : '#BCCCE0', isEvening ? 28 : 24, isEvening ? 88 : 76]} />
+      <fog attach="fog" args={[isEvening ? '#0C1322' : '#CDDCEB', 26, isEvening ? 86 : 82]} />
       <SkyDome timeOfDay={timeOfDay} />
 
       <HdriErrorBoundary fallback={<ProceduralEnvironment timeOfDay={timeOfDay} />}>
@@ -85,39 +85,40 @@ function SceneLighting({ timeOfDay }: { timeOfDay: TimeOfDay }) {
           <Environment
             key={hdriUrl}
             files={hdriUrl}
-            environmentIntensity={isEvening ? 0.20 : 0.48}
+            environmentIntensity={isEvening ? 0.24 : 0.72}
           />
         </Suspense>
       </HdriErrorBoundary>
 
-      <ambientLight intensity={isEvening ? 0.08 : 0.12} color={isEvening ? '#5F7FC2' : '#F4F8FF'} />
+      <ambientLight intensity={isEvening ? 0.07 : 0.14} color={isEvening ? '#5A7CC4' : '#DCEBFF'} />
       <hemisphereLight
-        intensity={isEvening ? 0.22 : 0.26}
-        color={isEvening ? '#6B8DD6' : '#D8E9FF'}
-        groundColor={isEvening ? '#182028' : '#4A5040'}
+        intensity={isEvening ? 0.20 : 0.56}
+        color={isEvening ? '#6B8ED8' : '#A9CEFF'}
+        groundColor={isEvening ? '#171E26' : '#7A6855'}
       />
 
-      {/* Grazing ~29-deg front-right architectural sun casting crisp diagonal louver & pillar shadows onto pavers */}
+      {/* Grazing 3/4 golden cross-sun casting crisp 2K diagonal shadows onto pavers */}
       <directionalLight
-        position={isEvening ? [8.5, 10.5, 9.0] : [11.5, 8.2, 9.5]}
-        intensity={isEvening ? 0.36 : 3.0}
-        color={isEvening ? '#86A8E8' : '#FFF3DC'}
+        key={isMobile ? 'dir-mob' : 'dir-desk'}
+        position={isEvening ? [9.5, 9.5, 7.5] : [14.5, 7.2, 5.2]}
+        intensity={isEvening ? 0.34 : 3.55}
+        color={isEvening ? '#86AAE8' : '#FFE8C2'}
         castShadow
-        shadow-mapSize-width={1024}
-        shadow-mapSize-height={1024}
-        shadow-camera-near={1.5}
+        shadow-mapSize-width={isMobile ? 1024 : 2048}
+        shadow-mapSize-height={isMobile ? 1024 : 2048}
+        shadow-camera-near={2.0}
         shadow-camera-far={38}
-        shadow-camera-left={-9.5}
-        shadow-camera-right={10.5}
-        shadow-camera-top={8.0}
-        shadow-camera-bottom={-8.0}
-        shadow-bias={-0.00035}
-        shadow-normalBias={0.022}
+        shadow-camera-left={-10.5}
+        shadow-camera-right={11.5}
+        shadow-camera-top={7.5}
+        shadow-camera-bottom={-6.5}
+        shadow-bias={-0.00025}
+        shadow-normalBias={0.016}
       />
 
-      {/* Restrained cool sky fill from opposite angle so shadows stay deep and sculpted */}
+      {/* Cool sky shadow-side fill for deep architectural separation */}
       {!isEvening && (
-        <directionalLight position={[-9.0, 5.5, 10.5]} intensity={0.26} color="#DCEBFF" />
+        <directionalLight position={[-10.5, 6.2, -5.5]} intensity={0.44} color="#B8D6FF" />
       )}
     </>
   );
@@ -184,7 +185,7 @@ function ShadowMapController({ bakeKey, animating }: { bakeKey: string; animatin
   return null;
 }
 
-function FenceAssembly() {
+function FenceAssembly({ isMobile }: { isMobile: boolean }) {
   const fenceType = useConfiguratorStore((s) => s.fenceType);
   const shtaketnikMode = useConfiguratorStore((s) => s.shtaketnikMode);
   const ranchGap = useConfiguratorStore((s) => s.ranchGap);
@@ -202,7 +203,7 @@ function FenceAssembly() {
   const wicketOpen = useConfiguratorStore((s) => s.wicketOpen);
 
   const textures = useSceneTextures();
-  const materials = useFenceMaterials(colorId, textures);
+  const materials = useFenceMaterials(colorId, textures, timeOfDay);
   const activeInfillMaterial = fenceType === 'dpk' ? materials.dpkMaterial : materials.infillMaterial;
 
   const layout = useMemo(
@@ -211,7 +212,7 @@ function FenceAssembly() {
   );
 
   // Key triggers ContactShadows & directional shadowMap re-bake ONLY when geometry or lighting mode changes
-  const shadowBakeKey = `${timeOfDay}-${fenceType}-${shtaketnikMode}-${ranchGap}-${postType}-${heightM.toFixed(1)}-${hasSlidingGate}-${hasWicket}-${hasConcretePlinth}-${gateOpen}-${wicketOpen}`;
+  const shadowBakeKey = `${timeOfDay}-${isMobile ? 'm' : 'd'}-${fenceType}-${shtaketnikMode}-${ranchGap}-${postType}-${heightM.toFixed(1)}-${hasSlidingGate}-${hasWicket}-${hasConcretePlinth}-${gateOpen}-${wicketOpen}`;
 
   return (
     <group>
@@ -421,12 +422,12 @@ export function FenceScene() {
           antialias: true,
           powerPreference: 'high-performance',
           toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: isEvening ? 0.96 : 1.02,
+          toneMappingExposure: isEvening ? 1.00 : 1.05,
         }}
         style={{ width: '100%', height: '100%', touchAction: 'none' }}
       >
-        <SceneLighting timeOfDay={timeOfDay} />
-        <FenceAssembly />
+        <SceneLighting timeOfDay={timeOfDay} isMobile={isMobile} />
+        <FenceAssembly isMobile={isMobile} />
         <CameraRig />
         <ScreenshotController composerRef={composerRef} />
 
@@ -435,10 +436,10 @@ export function FenceScene() {
             <Bloom
               mipmapBlur
               resolutionScale={0.5}
-              luminanceThreshold={1.08}
-              luminanceSmoothing={0.30}
-              intensity={0.34}
-              radius={0.55}
+              luminanceThreshold={0.98}
+              luminanceSmoothing={0.32}
+              intensity={0.40}
+              radius={0.60}
             />
           </EffectComposer>
         )}

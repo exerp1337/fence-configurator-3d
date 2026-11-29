@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import * as THREE from 'three';
 import { COLOR_OPTIONS, type ColorId } from '@/config/brandConfig';
+import { applyArchitecturalMetalShader, applyBesserStoneShader } from '@/scene/materials/customShaders';
+import type { TimeOfDay } from '@/store/useConfiguratorStore';
 import { withBase } from '@/scene/models/gltfAssets';
 
 export interface LoadedTextureSet {
@@ -275,10 +277,11 @@ export function useSceneTextures(): SceneTextures {
   return textures;
 }
 
-export function useFenceMaterials(colorId: ColorId, textures: SceneTextures) {
+export function useFenceMaterials(colorId: ColorId, textures: SceneTextures, timeOfDay: TimeOfDay = 'day') {
   const colorMeta = COLOR_OPTIONS.find((c) => c.id === colorId) ?? COLOR_OPTIONS[0];
+  const isEvening = timeOfDay === 'evening';
 
-  return useMemo(() => {
+  const bundle = useMemo(() => {
     const isWood = Boolean(colorMeta.isWoodTexture);
 
     const infillMaterial = isWood
@@ -287,9 +290,9 @@ export function useFenceMaterials(colorId: ColorId, textures: SceneTextures) {
           normalMap: textures.goldenOak.normal ?? null,
           normalScale: new THREE.Vector2(0.55, 0.55),
           roughnessMap: textures.goldenOak.roughness ?? null,
-          roughness: 0.48,
+          roughness: 0.40,
           metalness: 0.14,
-          envMapIntensity: 0.9,
+          envMapIntensity: isEvening ? 0.85 : 1.30,
           side: THREE.DoubleSide,
         })
       : new THREE.MeshStandardMaterial({
@@ -297,19 +300,31 @@ export function useFenceMaterials(colorId: ColorId, textures: SceneTextures) {
           normalMap: textures.metalGrain.normal ?? null,
           normalScale: new THREE.Vector2(0.28, 0.28),
           roughnessMap: textures.metalGrain.roughness ?? null,
-          roughness: 0.44,
-          metalness: 0.42,
-          envMapIntensity: 1.05,
+          roughness: 0.36,
+          metalness: 0.48,
+          envMapIntensity: isEvening ? 0.85 : 1.30,
           side: THREE.DoubleSide,
         });
+    applyArchitecturalMetalShader(infillMaterial, {
+      isEvening,
+      specularStrength: isWood ? 0.22 : 0.42,
+      rimStrength: isWood ? 0.16 : 0.28,
+      key: `infill-${isEvening}-${isWood}`,
+    });
 
     const frameMaterial = new THREE.MeshStandardMaterial({
       color: isWood ? '#3D2718' : colorMeta.secondaryHex,
       normalMap: textures.metalGrain.normal ?? null,
       normalScale: new THREE.Vector2(0.22, 0.22),
-      roughness: 0.46,
-      metalness: 0.48,
-      envMapIntensity: 1.0,
+      roughness: 0.38,
+      metalness: 0.54,
+      envMapIntensity: isEvening ? 0.85 : 1.25,
+    });
+    applyArchitecturalMetalShader(frameMaterial, {
+      isEvening,
+      specularStrength: 0.36,
+      rimStrength: 0.24,
+      key: `frame-${isEvening}`,
     });
 
     const dpkMaterial = isWood
@@ -320,7 +335,7 @@ export function useFenceMaterials(colorId: ColorId, textures: SceneTextures) {
           roughnessMap: textures.goldenOak.roughness ?? null,
           roughness: 0.78,
           metalness: 0.04,
-          envMapIntensity: 0.65,
+          envMapIntensity: isEvening ? 0.52 : 0.65,
           side: THREE.DoubleSide,
         })
       : new THREE.MeshStandardMaterial({
@@ -330,7 +345,7 @@ export function useFenceMaterials(colorId: ColorId, textures: SceneTextures) {
           roughnessMap: textures.goldenOak.roughness ?? null,
           roughness: 0.78,
           metalness: 0.04,
-          envMapIntensity: 0.65,
+          envMapIntensity: isEvening ? 0.52 : 0.65,
           side: THREE.DoubleSide,
         });
 
@@ -338,12 +353,13 @@ export function useFenceMaterials(colorId: ColorId, textures: SceneTextures) {
       color: '#B5B2AB',
       map: textures.besser.albedo ?? null,
       normalMap: textures.besser.normal ?? null,
-      normalScale: new THREE.Vector2(1.32, 1.32),
+      normalScale: new THREE.Vector2(1.48, 1.48),
       roughnessMap: textures.besser.roughness ?? null,
-      roughness: 0.88,
+      roughness: 0.84,
       metalness: 0.03,
-      envMapIntensity: 0.65,
+      envMapIntensity: isEvening ? 0.50 : 0.72,
     });
+    applyBesserStoneShader(besserMaterial, { isEvening, key: `besser-${isEvening}` });
 
     const concreteMaterial = new THREE.MeshStandardMaterial({
       color: '#797C80',
@@ -351,35 +367,41 @@ export function useFenceMaterials(colorId: ColorId, textures: SceneTextures) {
       normalScale: new THREE.Vector2(0.25, 0.25),
       roughness: 0.82,
       metalness: 0.04,
-      envMapIntensity: 0.6,
+      envMapIntensity: isEvening ? 0.45 : 0.65,
     });
 
     const capMaterial = new THREE.MeshStandardMaterial({
       color: isWood ? '#443B35' : '#32363C',
-      roughness: 0.55,
-      metalness: 0.3,
-      envMapIntensity: 0.85,
+      roughness: 0.42,
+      metalness: 0.38,
+      envMapIntensity: isEvening ? 0.80 : 1.15,
+    });
+    applyArchitecturalMetalShader(capMaterial, {
+      isEvening,
+      specularStrength: 0.26,
+      rimStrength: 0.18,
+      key: `cap-${isEvening}`,
     });
 
     const hardwareMaterial = new THREE.MeshStandardMaterial({
       color: '#C8CED6',
-      roughness: 0.26,
-      metalness: 0.88,
-      envMapIntensity: 1.25,
+      roughness: 0.18,
+      metalness: 0.92,
+      envMapIntensity: 1.55,
     });
 
     const darkSteelMaterial = new THREE.MeshStandardMaterial({
       color: '#22262B',
-      roughness: 0.48,
-      metalness: 0.65,
-      envMapIntensity: 0.9,
+      roughness: 0.42,
+      metalness: 0.68,
+      envMapIntensity: isEvening ? 0.75 : 1.0,
     });
 
     const galvanizedMaterial = new THREE.MeshStandardMaterial({
       color: '#A7B0BA',
-      roughness: 0.34,
-      metalness: 0.8,
-      envMapIntensity: 1.1,
+      roughness: 0.26,
+      metalness: 0.86,
+      envMapIntensity: 1.35,
     });
 
     return {
@@ -393,5 +415,13 @@ export function useFenceMaterials(colorId: ColorId, textures: SceneTextures) {
       darkSteelMaterial,
       galvanizedMaterial,
     };
-  }, [colorMeta, textures]);
+  }, [colorMeta, textures, isEvening]);
+
+  useEffect(() => {
+    return () => {
+      Object.values(bundle).forEach((mat) => mat.dispose());
+    };
+  }, [bundle]);
+
+  return bundle;
 }

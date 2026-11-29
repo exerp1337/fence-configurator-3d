@@ -289,7 +289,7 @@ function ThujasAndTopiaryInstancedGlb({ textures, isEvening }: { textures: Scene
       alphaTest: needleTex ? 0.22 : 0.0,
       side: THREE.DoubleSide,
     });
-    applyFoliageShader(m, { swayAmp: 0.022, crownHeight: 2.5, subsurface: isEvening ? 0.0 : 0.22, key: `thuja-${isEvening}` });
+    applyFoliageShader(m, { swayAmp: 0.022, crownHeight: 2.5, subsurface: isEvening ? 0.0 : 0.22, isEvening, key: `thuja-${isEvening}` });
     return m;
   }, [needleTex, isEvening]);
 
@@ -305,7 +305,7 @@ function ThujasAndTopiaryInstancedGlb({ textures, isEvening }: { textures: Scene
       alphaTest: needleTex ? 0.22 : 0.0,
       side: THREE.DoubleSide,
     });
-    applyFoliageShader(m, { swayAmp: 0.01, crownHeight: 0.8, subsurface: isEvening ? 0.0 : 0.14, key: `box-${isEvening}` });
+    applyFoliageShader(m, { swayAmp: 0.01, crownHeight: 0.8, subsurface: isEvening ? 0.0 : 0.14, isEvening, key: `box-${isEvening}` });
     return m;
   }, [needleTex, isEvening]);
 
@@ -408,7 +408,7 @@ function ForestTreesInstancedGlb({ textures, isEvening }: { textures: SceneTextu
       alphaTest: leafTex ? 0.22 : 0.0,
       side: THREE.DoubleSide,
     });
-    applyFoliageShader(m, { swayAmp: 0.065, crownHeight: 7.8, subsurface: isEvening ? 0.0 : 0.22, key: `dec-${isEvening}` });
+    applyFoliageShader(m, { swayAmp: 0.065, crownHeight: 7.8, subsurface: isEvening ? 0.0 : 0.22, isEvening, key: `dec-${isEvening}` });
     return m;
   }, [leafTex, isEvening]);
 
@@ -420,7 +420,7 @@ function ForestTreesInstancedGlb({ textures, isEvening }: { textures: SceneTextu
       alphaTest: pineTex ? 0.22 : 0.0,
       side: THREE.DoubleSide,
     });
-    applyFoliageShader(m, { swayAmp: 0.05, crownHeight: 10.0, subsurface: isEvening ? 0.0 : 0.18, key: `pine-${isEvening}` });
+    applyFoliageShader(m, { swayAmp: 0.05, crownHeight: 10.0, subsurface: isEvening ? 0.0 : 0.18, isEvening, key: `pine-${isEvening}` });
     return m;
   }, [pineTex, isEvening]);
 
@@ -436,7 +436,7 @@ function ForestTreesInstancedGlb({ textures, isEvening }: { textures: SceneTextu
       alphaTest: thujaTex ? 0.22 : 0.0,
       side: THREE.DoubleSide,
     });
-    applyFoliageShader(m, { swayAmp: 0.015, crownHeight: 1.7, subsurface: isEvening ? 0.0 : 0.18, key: `hedge-${isEvening}` });
+    applyFoliageShader(m, { swayAmp: 0.015, crownHeight: 1.7, subsurface: isEvening ? 0.0 : 0.18, isEvening, key: `hedge-${isEvening}` });
     return m;
   }, [thujaTex, isEvening]);
 
@@ -966,10 +966,18 @@ export function EnvironmentContext({ textures, timeOfDay, houseStyle }: Environm
       normalMap: textures.paver.normal ?? null,
       normalScale: new THREE.Vector2(1.55, 1.55),
       roughnessMap: textures.paver.roughness ?? null,
-      roughness: isEvening ? 0.58 : 0.74,
-      metalness: 0.05,
+      roughness: isEvening ? 0.46 : 0.62,
+      metalness: isEvening ? 0.08 : 0.06,
+      envMapIntensity: isEvening ? 1.05 : 0.95,
     });
-    applyAntiTileGroundShader(m, { strength: 0.10, scale: 0.28, key: `paver-${isEvening}` });
+    applyAntiTileGroundShader(m, {
+      strength: 0.10,
+      scale: 0.28,
+      roughnessMod: 0.22,
+      dampSheen: isEvening ? 0.28 : 0.14,
+      isEvening,
+      key: `paver-${isEvening}`,
+    });
     return m;
   }, [textures.paver, isEvening]);
 
@@ -1010,10 +1018,10 @@ export function EnvironmentContext({ textures, timeOfDay, houseStyle }: Environm
             metalness: 0.08,
           })
         : new THREE.MeshStandardMaterial({
-            color: '#192634',
-            roughness: 0.06,
-            metalness: 0.32,
-            envMapIntensity: 2.3,
+            color: '#162433',
+            roughness: 0.04,
+            metalness: 0.18,
+            envMapIntensity: 2.8,
           }),
     [isEvening, eveWindowTex],
   );

@@ -55,6 +55,13 @@ const FRAG = /* glsl */ `
       col = mix(dayCol, eveCol, uEvening);
     }
 
+    // Subtle analytical golden Mie sun-scatter halo aligned with daytime key sun direction (NaN-safe)
+    float sunAlign = clamp(dot(dir, normalize(vec3(14.5, 7.2, 5.2))), 0.0, 1.0);
+    float sa2 = sunAlign * sunAlign;
+    float sa8 = (sa2 * sa2) * (sa2 * sa2);
+    float mieGlow = (sa2 * 0.16 + sa8 * 0.52) * (1.0 - uEvening);
+    col += vec3(1.0, 0.88, 0.68) * mieGlow;
+
     // Subtle horizon atmospheric perspective blend so 3D ground meets panorama seamlessly
     vec3 horizonHaze = mix(vec3(0.56, 0.66, 0.78), vec3(0.05, 0.07, 0.13), uEvening);
     float hazeBand = exp(-abs(dir.y + 0.01) * 18.0) * 0.28;

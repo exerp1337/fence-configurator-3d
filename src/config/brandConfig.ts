@@ -1,8 +1,58 @@
-export type FenceTypeId = 'jalousie' | 'ranch' | 'shtaketnik' | 'profnastil' | 'mesh3d';
+export type FenceTypeId = 'jalousie' | 'ranch' | 'dpk' | 'shtaketnik' | 'profnastil' | 'mesh3d';
 export type ShtaketnikMode = 'single' | 'chess';
 export type RanchGapMode = 'tight' | 'medium' | 'wide';
 export type PostTypeId = 'metal60' | 'metal80' | 'besser';
 export type ColorId = 'ral7024' | 'ral8017' | 'ral9005' | 'ral6005' | 'goldenOak';
+export type HouseStyleId = 'modernLight' | 'warmSand' | 'brickTerracotta' | 'graphiteDark';
+
+export interface HouseStyleOption {
+  id: HouseStyleId;
+  name: string;
+  wallHex: string;
+  wallEveningHex: string;
+  roofHex: string;
+  roofEveningHex: string;
+  timberHex: string;
+}
+
+export const HOUSE_STYLES: HouseStyleOption[] = [
+  {
+    id: 'modernLight',
+    name: 'Светлый модерн',
+    wallHex: '#DBD7D0',
+    wallEveningHex: '#5C6575',
+    roofHex: '#2C3138',
+    roofEveningHex: '#181C24',
+    timberHex: '#B68A5C',
+  },
+  {
+    id: 'warmSand',
+    name: 'Тёплый беж',
+    wallHex: '#D8C7AE',
+    wallEveningHex: '#635C54',
+    roofHex: '#4A3429',
+    roofEveningHex: '#241B17',
+    timberHex: '#8E5B32',
+  },
+  {
+    id: 'brickTerracotta',
+    name: 'Терракота / клинкер',
+    wallHex: '#A8644B',
+    wallEveningHex: '#4E3834',
+    roofHex: '#332926',
+    roofEveningHex: '#1C1717',
+    timberHex: '#6B4930',
+  },
+  {
+    id: 'graphiteDark',
+    name: 'Графит / барнхаус',
+    wallHex: '#4D535C',
+    wallEveningHex: '#2A303B',
+    roofHex: '#1F2329',
+    roofEveningHex: '#12151B',
+    timberHex: '#A67747',
+  },
+];
 
 export interface ColorOption {
   id: ColorId;
@@ -83,6 +133,13 @@ export const FENCE_TYPES: FenceTypeOption[] = [
     shortDesc: 'Широкие горизонтальные планки с просветом',
     privacyLabel: 'Регулируемый просвет',
     basePricePerMeter: 245,
+  },
+  {
+    id: 'dpk',
+    name: 'ДПК (композит)',
+    shortDesc: 'Террасная доска с фактурой дерева — не гниёт и не выцветает',
+    privacyLabel: '100% приватности',
+    basePricePerMeter: 295,
   },
   {
     id: 'shtaketnik',
@@ -189,10 +246,10 @@ export const brandConfig: BrandConfig = {
   currency: 'BYN',
   leadEndpointUrl: '',
   theme: {
-    accent: '#B56E33',
-    accentHover: '#9B5B26',
-    accentSoft: '#F6EDE4',
-    accentInk: '#FFFFFF',
+    accent: '#F5A623',
+    accentHover: '#E09210',
+    accentSoft: '#FEF6E7',
+    accentInk: '#14171D',
   },
   pricing: {
     bayWidthM: 2.5,

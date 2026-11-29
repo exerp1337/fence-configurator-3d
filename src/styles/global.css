@@ -1,10 +1,10 @@
 @import "tailwindcss";
 
 :root {
-  --brand-accent: #b56e33;
-  --brand-accent-hover: #9b5b26;
-  --brand-accent-soft: #f6ede4;
-  --brand-accent-ink: #ffffff;
+  --brand-accent: #f5a623;
+  --brand-accent-hover: #e09210;
+  --brand-accent-soft: #fef6e7;
+  --brand-accent-ink: #14171d;
 }
 
 @layer base {

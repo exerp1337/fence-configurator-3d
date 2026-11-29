@@ -108,6 +108,18 @@ export function FenceInfill({
     );
   }
 
+  if (fenceType === 'dpk') {
+    return (
+      <DpkPanel
+        width={width}
+        height={effectiveH}
+        bottomY={bottomClearance}
+        infillMaterial={infillMaterial}
+        frameMaterial={frameMaterial}
+      />
+    );
+  }
+
   if (fenceType === 'shtaketnik') {
     const fallback = (
       <ShtaketnikPanelProcedural
@@ -370,6 +382,81 @@ function RanchPanel({
       </mesh>
       <instancedMesh
         key={`ranch-${count}`}
+        ref={meshRef}
+        args={[undefined, undefined, count]}
+        geometry={geom}
+        material={infillMaterial}
+        frustumCulled={false}
+        castShadow
+        receiveShadow
+      />
+    </group>
+  );
+}
+
+/* -------------------- DPK (WPC COMPOSITE BOARDS) -------------------- */
+function DpkPanel({
+  width,
+  height,
+  bottomY,
+  infillMaterial,
+  frameMaterial,
+}: {
+  width: number;
+  height: number;
+  bottomY: number;
+  infillMaterial: THREE.Material;
+  frameMaterial: THREE.Material;
+}) {
+  const meshRef = useRef<THREE.InstancedMesh>(null);
+  const plankH = 0.145;
+  const gap = 0.005;
+  const step = plankH + gap;
+  const innerH = Math.max(0.4, height - 0.052);
+  const count = Math.max(3, Math.floor(innerH / step));
+  const innerW = Math.max(0.2, width - 0.04);
+
+  const geom = useMemo(() => new THREE.BoxGeometry(innerW, plankH, 0.024), [innerW]);
+  useLayoutEffect(() => () => geom.dispose(), [geom]);
+
+  useLayoutEffect(() => {
+    const mesh = meshRef.current;
+    if (!mesh) return;
+    const dummy = new THREE.Object3D();
+    const totalUsed = count * plankH + (count - 1) * gap;
+    const startY = bottomY + 0.024 + Math.max(0, (innerH - totalUsed) / 2) + plankH / 2;
+    for (let i = 0; i < count; i++) {
+      dummy.position.set(0, startY + i * step, 0);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+  }, [geom, count, bottomY, innerH, step]);
+
+  return (
+    <group>
+      {/* Side metal U-channels */}
+      <mesh position={[-width / 2 + 0.015, bottomY + height / 2, 0]} material={frameMaterial} castShadow receiveShadow>
+        <boxGeometry args={[0.03, height, 0.046]} />
+      </mesh>
+      <mesh position={[width / 2 - 0.015, bottomY + height / 2, 0]} material={frameMaterial} castShadow receiveShadow>
+        <boxGeometry args={[0.03, height, 0.046]} />
+      </mesh>
+      {/* Top finishing trim & bottom starter rail */}
+      <mesh position={[0, bottomY + height - 0.014, 0]} material={frameMaterial} castShadow receiveShadow>
+        <boxGeometry args={[width, 0.028, 0.052]} />
+      </mesh>
+      <mesh position={[0, bottomY + 0.012, 0]} material={frameMaterial} castShadow receiveShadow>
+        <boxGeometry args={[width, 0.024, 0.048]} />
+      </mesh>
+      {/* Recessed tongue-and-groove shadow core keeping 5 mm reveals opaque */}
+      <mesh position={[0, bottomY + height / 2, 0]} material={frameMaterial}>
+        <boxGeometry args={[innerW, Math.max(0.2, height - 0.04), 0.008]} />
+      </mesh>
+      <instancedMesh
+        key={`dpk-${count}`}
         ref={meshRef}
         args={[undefined, undefined, count]}
         geometry={geom}

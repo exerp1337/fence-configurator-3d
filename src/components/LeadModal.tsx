@@ -300,7 +300,7 @@ export function LeadModal() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--brand-accent)] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[var(--brand-accent-hover)] disabled:opacity-60"
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--brand-accent)] px-5 py-3 text-sm font-bold text-[var(--brand-accent-ink)] shadow-sm transition hover:bg-[var(--brand-accent-hover)] disabled:opacity-60"
               >
                 <Send className="h-4 w-4" />
                 <span>{submitting ? 'Отправка...' : 'Отправить макет и получить смету'}</span>

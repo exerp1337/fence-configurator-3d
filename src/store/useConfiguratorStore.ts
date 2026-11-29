@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import type {
   ColorId,
   FenceTypeId,
+  HouseStyleId,
   PostTypeId,
   RanchGapMode,
   ShtaketnikMode,
@@ -17,6 +18,7 @@ interface ConfiguratorState {
   ranchGap: RanchGapMode;
   postType: PostTypeId;
   colorId: ColorId;
+  houseStyle: HouseStyleId;
   totalLengthM: number;
   heightM: number;
   hasSlidingGate: boolean;
@@ -41,6 +43,7 @@ interface ConfiguratorState {
   setRanchGap: (gap: RanchGapMode) => void;
   setPostType: (postType: PostTypeId) => void;
   setColorId: (colorId: ColorId) => void;
+  setHouseStyle: (houseStyle: HouseStyleId) => void;
   setTotalLengthM: (length: number) => void;
   setHeightM: (height: number) => void;
   toggleSlidingGate: () => void;
@@ -66,6 +69,7 @@ export const useConfiguratorStore = create<ConfiguratorState>((set, get) => ({
   ranchGap: 'medium',
   postType: 'besser',
   colorId: 'ral7024',
+  houseStyle: 'modernLight',
   totalLengthM: 32,
   heightM: 1.8,
   hasSlidingGate: true,
@@ -90,6 +94,7 @@ export const useConfiguratorStore = create<ConfiguratorState>((set, get) => ({
   setRanchGap: (ranchGap) => set({ ranchGap }),
   setPostType: (postType) => set({ postType }),
   setColorId: (colorId) => set({ colorId }),
+  setHouseStyle: (houseStyle) => set({ houseStyle }),
   setTotalLengthM: (totalLengthM) => set({ totalLengthM }),
   setHeightM: (heightM) => set({ heightM }),
 

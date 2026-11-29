@@ -21,24 +21,24 @@ export function ConfiguratorApp() {
   return (
     <div className="flex h-[100dvh] w-full flex-col overflow-hidden bg-[#F3F4F6] text-slate-900">
       {/* Compact Architectural Header */}
-      <header className="z-20 flex h-12 shrink-0 items-center justify-between border-b border-slate-200/80 bg-white px-3.5 sm:h-14 sm:px-6">
+      <header className="z-20 flex h-12 shrink-0 items-center justify-between border-b border-white/10 bg-[#14171D] px-3.5 text-white sm:h-14 sm:px-6">
         <div className="flex items-center gap-2.5 min-w-0">
           {/* Geometric architectural brand monogram */}
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-white">
-            <svg viewBox="0 0 24 24" className="h-4.5 w-4.5" fill="none" stroke="currentColor" strokeWidth="2">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--brand-accent)] text-[var(--brand-accent-ink)]">
+            <svg viewBox="0 0 24 24" className="h-4.5 w-4.5" fill="none" stroke="currentColor" strokeWidth="2.2">
               <path d="M4 20V6l8-3 8 3v14M9 20v-9h6v9" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <span className="truncate text-sm font-bold tracking-tight text-slate-950 sm:text-base">
+              <span className="truncate text-sm font-bold tracking-tight text-white sm:text-base">
                 {brandConfig.companyName}
               </span>
-              <span className="hidden rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 sm:inline-block">
+              <span className="hidden rounded-md bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold text-slate-200 sm:inline-block">
                 {brandConfig.city}
               </span>
             </div>
-            <p className="hidden truncate text-[11px] text-slate-500 sm:block">
+            <p className="hidden truncate text-[11px] text-slate-400 sm:block">
               {brandConfig.tagline}
             </p>
           </div>
@@ -49,15 +49,15 @@ export function ConfiguratorApp() {
             href={brandConfig.telegramUrl}
             target="_blank"
             rel="noreferrer"
-            className="hidden rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 sm:inline-flex"
+            className="hidden rounded-lg border border-white/15 px-2.5 py-1.5 text-xs font-medium text-slate-200 transition hover:border-white/30 hover:bg-white/10 sm:inline-flex"
           >
             Telegram
           </a>
           <a
             href={brandConfig.phoneHref}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-slate-800 sm:px-3"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--brand-accent)] px-2.5 py-1.5 text-xs font-bold text-[var(--brand-accent-ink)] transition hover:bg-[var(--brand-accent-hover)] sm:px-3"
           >
-            <Phone className="h-3.5 w-3.5 text-[var(--brand-accent)]" />
+            <Phone className="h-3.5 w-3.5" />
             <span className="tabular-nums">{brandConfig.phoneDisplay}</span>
           </a>
         </div>
@@ -88,7 +88,7 @@ export function ConfiguratorApp() {
                   onClick={() => setActiveMobileTab(tab.id)}
                   className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                     active
-                      ? 'bg-slate-900 text-white'
+                      ? 'bg-[#14171D] text-white'
                       : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                   }`}
                 >

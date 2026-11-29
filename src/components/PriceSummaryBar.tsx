@@ -97,7 +97,7 @@ export function PriceSummaryBar() {
           <button
             type="button"
             onClick={openLeadModal}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[var(--brand-accent)] px-3.5 py-2.5 text-xs font-semibold text-[var(--brand-accent-ink)] shadow-sm transition hover:bg-[var(--brand-accent-hover)] active:scale-[0.99] sm:px-4 sm:py-2.5 sm:text-[13px]"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[var(--brand-accent)] px-3.5 py-2.5 text-xs font-bold text-[var(--brand-accent-ink)] shadow-sm transition hover:bg-[var(--brand-accent-hover)] active:scale-[0.99] sm:px-4 sm:py-2.5 sm:text-[13px]"
           >
             <FileText className="h-4 w-4 shrink-0" />
             <span>Точная смета</span>

@@ -190,6 +190,7 @@ function FenceAssembly() {
   const ranchGap = useConfiguratorStore((s) => s.ranchGap);
   const postType = useConfiguratorStore((s) => s.postType);
   const colorId = useConfiguratorStore((s) => s.colorId);
+  const houseStyle = useConfiguratorStore((s) => s.houseStyle);
   const heightM = useConfiguratorStore((s) => s.heightM);
   const hasSlidingGate = useConfiguratorStore((s) => s.hasSlidingGate);
   const hasAutomation = useConfiguratorStore((s) => s.hasAutomation);
@@ -202,6 +203,7 @@ function FenceAssembly() {
 
   const textures = useSceneTextures();
   const materials = useFenceMaterials(colorId, textures);
+  const activeInfillMaterial = fenceType === 'dpk' ? materials.dpkMaterial : materials.infillMaterial;
 
   const layout = useMemo(
     () => computeFacadeLayout(postType, hasWicket, hasSlidingGate, hasConcretePlinth),
@@ -213,7 +215,7 @@ function FenceAssembly() {
 
   return (
     <group>
-      <EnvironmentContext textures={textures} timeOfDay={timeOfDay} />
+      <EnvironmentContext textures={textures} timeOfDay={timeOfDay} houseStyle={houseStyle} />
 
       <FencePosts
         posts={layout.posts}
@@ -261,7 +263,7 @@ function FenceAssembly() {
               fenceType={fenceType}
               shtaketnikMode={shtaketnikMode}
               ranchGap={ranchGap}
-              infillMaterial={materials.infillMaterial}
+              infillMaterial={activeInfillMaterial}
               frameMaterial={materials.frameMaterial}
               bottomClearance={span.hasPlinth ? 0.02 : 0.05}
             />
@@ -288,7 +290,7 @@ function FenceAssembly() {
             fenceType={fenceType}
             shtaketnikMode={shtaketnikMode}
             ranchGap={ranchGap}
-            infillMaterial={materials.infillMaterial}
+            infillMaterial={activeInfillMaterial}
             frameMaterial={materials.frameMaterial}
             bottomClearance={hasConcretePlinth ? 0.02 : 0.05}
           />
@@ -337,7 +339,7 @@ function FenceAssembly() {
                     fenceType={fenceType}
                     shtaketnikMode={shtaketnikMode}
                     ranchGap={ranchGap}
-                    infillMaterial={materials.infillMaterial}
+                    infillMaterial={activeInfillMaterial}
                     frameMaterial={materials.frameMaterial}
                     bottomClearance={hasConcretePlinth ? 0.02 : 0.05}
                   />
@@ -373,7 +375,7 @@ function FenceAssembly() {
         hasAutomation={hasAutomation}
         gateOpen={gateOpen}
         wicketOpen={wicketOpen}
-        infillMaterial={materials.infillMaterial}
+        infillMaterial={activeInfillMaterial}
         frameMaterial={materials.frameMaterial}
         concreteMaterial={materials.concreteMaterial}
         hardwareMaterial={materials.hardwareMaterial}

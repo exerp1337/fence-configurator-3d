@@ -2,6 +2,7 @@ import { Check } from 'lucide-react';
 import {
   COLOR_OPTIONS,
   FENCE_TYPES,
+  HOUSE_STYLES,
   POST_TYPES,
   type FenceTypeId,
 } from '@/config/brandConfig';
@@ -21,6 +22,15 @@ function FencePatternGlyph({ id }: { id: FenceTypeId }) {
         <rect x="3" y="3" width="22" height="4" rx="0.8" />
         <rect x="3" y="10" width="22" height="4" rx="0.8" />
         <rect x="3" y="17" width="22" height="4" rx="0.8" />
+      </svg>
+    );
+  }
+  if (id === 'dpk') {
+    return (
+      <svg viewBox="0 0 28 24" className="h-5 w-6 shrink-0" fill="currentColor">
+        <rect x="3" y="3" width="22" height="5" rx="0.6" />
+        <rect x="3" y="9.5" width="22" height="5" rx="0.6" />
+        <rect x="3" y="16" width="22" height="5" rx="0.6" />
       </svg>
     );
   }
@@ -76,7 +86,7 @@ export function TypeSection() {
                 <div
                   className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border ${
                     active
-                      ? 'border-[var(--brand-accent)]/30 bg-white text-[var(--brand-accent)]'
+                      ? 'border-[var(--brand-accent)]/40 bg-white text-[#A86908]'
                       : 'border-slate-100 bg-slate-50 text-slate-600'
                   }`}
                 >
@@ -195,42 +205,73 @@ export function PostsSection() {
 export function ColorSection() {
   const colorId = useConfiguratorStore((s) => s.colorId);
   const setColorId = useConfiguratorStore((s) => s.setColorId);
+  const houseStyle = useConfiguratorStore((s) => s.houseStyle);
+  const setHouseStyle = useConfiguratorStore((s) => s.setHouseStyle);
 
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 gap-2">
-      {COLOR_OPTIONS.map((c) => {
-        const active = colorId === c.id;
-        const swatchStyle = c.isWoodTexture
-          ? {
-              backgroundImage:
-                'repeating-linear-gradient(25deg, #8B572A 0px, #A86F3B 6px, #7A4920 12px, #B47B46 18px)',
-            }
-          : { backgroundColor: c.hex };
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 gap-2">
+        {COLOR_OPTIONS.map((c) => {
+          const active = colorId === c.id;
+          const swatchStyle = c.isWoodTexture
+            ? {
+                backgroundImage:
+                  'repeating-linear-gradient(25deg, #8B572A 0px, #A86F3B 6px, #7A4920 12px, #B47B46 18px)',
+              }
+            : { backgroundColor: c.hex };
 
-        return (
-          <button
-            key={c.id}
-            type="button"
-            onClick={() => setColorId(c.id)}
-            className={`flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left transition ${
-              active
-                ? 'border-[var(--brand-accent)] bg-[var(--brand-accent-soft)]/55'
-                : 'border-slate-200 bg-white hover:border-slate-300'
-            }`}
-          >
-            <span
-              className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-black/15 shadow-inner"
-              style={swatchStyle}
+          return (
+            <button
+              key={c.id}
+              type="button"
+              onClick={() => setColorId(c.id)}
+              className={`flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left transition ${
+                active
+                  ? 'border-[var(--brand-accent)] bg-[var(--brand-accent-soft)]/55'
+                  : 'border-slate-200 bg-white hover:border-slate-300'
+              }`}
             >
-              {active && <Check className="h-4 w-4 text-white drop-shadow" />}
-            </span>
-            <div className="min-w-0">
-              <div className="truncate text-xs font-semibold text-slate-900">{c.name}</div>
-              <div className="text-[10px] font-medium text-slate-500">{c.code}</div>
-            </div>
-          </button>
-        );
-      })}
+              <span
+                className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-black/15 shadow-inner"
+                style={swatchStyle}
+              >
+                {active && <Check className="h-4 w-4 text-white drop-shadow" />}
+              </span>
+              <div className="min-w-0">
+                <div className="truncate text-xs font-semibold text-slate-900">{c.name}</div>
+                <div className="text-[10px] font-medium text-slate-500">{c.code}</div>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="rounded-xl border border-slate-200 bg-white p-3">
+        <div className="mb-2 text-xs font-semibold text-slate-700">Примерить к фасаду дома</div>
+        <div className="grid grid-cols-2 gap-2">
+          {HOUSE_STYLES.map((style) => {
+            const active = houseStyle === style.id;
+            return (
+              <button
+                key={style.id}
+                type="button"
+                onClick={() => setHouseStyle(style.id)}
+                className={`flex items-center gap-2 rounded-lg border px-2.5 py-2 text-left transition ${
+                  active
+                    ? 'border-[var(--brand-accent)] bg-[var(--brand-accent-soft)]/55'
+                    : 'border-slate-200 bg-slate-50/70 hover:border-slate-300'
+                }`}
+              >
+                <span className="flex h-6 w-6 shrink-0 flex-col overflow-hidden rounded-md border border-black/15 shadow-xs">
+                  <span className="h-2 w-full" style={{ backgroundColor: style.roofHex }} />
+                  <span className="flex-1 w-full" style={{ backgroundColor: style.wallHex }} />
+                </span>
+                <span className="truncate text-[11px] font-semibold text-slate-800">{style.name}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
     </div>
   );
 }

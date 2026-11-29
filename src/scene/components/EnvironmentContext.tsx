@@ -1,5 +1,6 @@
-import { Suspense, useLayoutEffect, useMemo, useRef } from 'react';
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
+import { HOUSE_STYLES, type HouseStyleId } from '@/config/brandConfig';
 import type { SceneTextures } from '@/scene/materials/materialFactory';
 import { applyAntiTileGroundShader, applyFoliageShader } from '@/scene/materials/customShaders';
 import type { TimeOfDay } from '@/store/useConfiguratorStore';
@@ -14,6 +15,7 @@ import {
 interface EnvironmentContextProps {
   textures: SceneTextures;
   timeOfDay: TimeOfDay;
+  houseStyle: HouseStyleId;
 }
 
 const THUJA_INSTANCES = [
@@ -817,11 +819,21 @@ function CurbsInstancedGlb() {
   );
 }
 
-function TerraceHouseGlb({ windowGlowMat, isEvening }: { windowGlowMat: THREE.Material; isEvening: boolean }) {
+function TerraceHouseGlb({
+  windowGlowMat,
+  isEvening,
+  houseStyle,
+}: {
+  windowGlowMat: THREE.Material;
+  isEvening: boolean;
+  houseStyle: HouseStyleId;
+}) {
   const gltf = useAppGLTF(MODEL_PATHS.terraceHouse);
 
-  const cloned = useMemo(() => {
+  const { cloned, clonedMats } = useMemo(() => {
     const root = gltf.scene.clone(true);
+    const mats: THREE.Material[] = [];
+    const style = HOUSE_STYLES.find((s) => s.id === houseStyle) ?? HOUSE_STYLES[0];
     root.traverse((child) => {
       if ((child as THREE.Mesh).isMesh) {
         const m = child as THREE.Mesh;
@@ -834,17 +846,17 @@ function TerraceHouseGlb({ windowGlowMat, isEvening }: { windowGlowMat: THREE.Ma
           const orig = Array.isArray(m.material) ? m.material[0] : m.material;
           if (orig && (orig as THREE.MeshStandardMaterial).isMeshStandardMaterial) {
             const mat = (orig as THREE.MeshStandardMaterial).clone();
+            mats.push(mat);
             const matName = orig.name ?? '';
             if (matName.includes('house_plaster')) {
-              mat.color.set(isEvening ? '#5C6575' : '#DBD7D0');
+              mat.color.set(isEvening ? style.wallEveningHex : style.wallHex);
               mat.envMapIntensity = isEvening ? 0.28 : 0.72;
               mat.roughness = isEvening ? 0.9 : 0.84;
             } else if (matName.includes('house_roof')) {
-              if (isEvening) {
-                mat.color.set('#181C24');
-                mat.envMapIntensity = 0.28;
-              }
+              mat.color.set(isEvening ? style.roofEveningHex : style.roofHex);
+              mat.envMapIntensity = isEvening ? 0.28 : 0.72;
             } else if (matName.includes('house_timber')) {
+              mat.color.set(style.timberHex);
               if (isEvening) {
                 mat.color.multiplyScalar(0.68);
                 mat.envMapIntensity = 0.32;
@@ -857,8 +869,14 @@ function TerraceHouseGlb({ windowGlowMat, isEvening }: { windowGlowMat: THREE.Ma
         }
       }
     });
-    return root;
-  }, [gltf.scene, windowGlowMat, isEvening]);
+    return { cloned: root, clonedMats: mats };
+  }, [gltf.scene, windowGlowMat, isEvening, houseStyle]);
+
+  useEffect(() => {
+    return () => {
+      clonedMats.forEach((mat) => mat.dispose());
+    };
+  }, [clonedMats]);
 
   return (
     <group position={[-0.6, 0, -10.8]}>
@@ -926,7 +944,7 @@ function createScaledPlaneGeometry(w: number, h: number, repX: number, repY: num
   return geom;
 }
 
-export function EnvironmentContext({ textures, timeOfDay }: EnvironmentContextProps) {
+export function EnvironmentContext({ textures, timeOfDay, houseStyle }: EnvironmentContextProps) {
   const isEvening = timeOfDay === 'evening';
 
   // Single shared paver material + shader program across all 4 paved surfaces
@@ -1061,7 +1079,7 @@ export function EnvironmentContext({ textures, timeOfDay }: EnvironmentContextPr
       {/* Main Modern Terrace House + Pergola + Rear Side Cottages */}
       <GlbErrorBoundary fallback={null}>
         <Suspense fallback={null}>
-          <TerraceHouseGlb windowGlowMat={windowGlowMat} isEvening={isEvening} />
+          <TerraceHouseGlb windowGlowMat={windowGlowMat} isEvening={isEvening} houseStyle={houseStyle} />
           <NeighborCottagesAndPergolaGlb isEvening={isEvening} />
         </Suspense>
       </GlbErrorBoundary>

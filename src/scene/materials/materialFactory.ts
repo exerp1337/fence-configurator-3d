@@ -312,6 +312,28 @@ export function useFenceMaterials(colorId: ColorId, textures: SceneTextures) {
       envMapIntensity: 1.0,
     });
 
+    const dpkMaterial = isWood
+      ? new THREE.MeshStandardMaterial({
+          map: textures.goldenOak.albedo ?? null,
+          normalMap: textures.goldenOak.normal ?? null,
+          normalScale: new THREE.Vector2(0.85, 0.85),
+          roughnessMap: textures.goldenOak.roughness ?? null,
+          roughness: 0.78,
+          metalness: 0.04,
+          envMapIntensity: 0.65,
+          side: THREE.DoubleSide,
+        })
+      : new THREE.MeshStandardMaterial({
+          color: colorMeta.hex,
+          normalMap: textures.goldenOak.normal ?? null,
+          normalScale: new THREE.Vector2(0.85, 0.85),
+          roughnessMap: textures.goldenOak.roughness ?? null,
+          roughness: 0.78,
+          metalness: 0.04,
+          envMapIntensity: 0.65,
+          side: THREE.DoubleSide,
+        });
+
     const besserMaterial = new THREE.MeshStandardMaterial({
       color: '#B5B2AB',
       map: textures.besser.albedo ?? null,
@@ -362,6 +384,7 @@ export function useFenceMaterials(colorId: ColorId, textures: SceneTextures) {
 
     return {
       infillMaterial,
+      dpkMaterial,
       frameMaterial,
       besserMaterial,
       concreteMaterial,

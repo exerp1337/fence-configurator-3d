@@ -47,7 +47,7 @@ export function ViewportControls() {
               onClick={() => setTimeOfDay('day')}
               className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium transition ${
                 !isEvening
-                  ? 'bg-slate-900 text-white shadow-xs'
+                  ? 'bg-[#14171D] text-white shadow-xs'
                   : 'text-slate-300 hover:text-white'
               }`}
             >
@@ -57,10 +57,10 @@ export function ViewportControls() {
             <button
               type="button"
               onClick={() => setTimeOfDay('evening')}
-              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium transition ${
+              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs transition ${
                 isEvening
-                  ? 'bg-[var(--brand-accent)] text-white shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-[var(--brand-accent)] font-semibold text-[var(--brand-accent-ink)] shadow-xs'
+                  : 'font-medium text-slate-600 hover:text-slate-900'
               }`}
             >
               <Moon className="h-3.5 w-3.5" />
@@ -72,10 +72,10 @@ export function ViewportControls() {
             <button
               type="button"
               onClick={toggleGateOpen}
-              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-xs font-medium transition ${
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-xs transition ${
                 gateOpen
-                  ? 'border-[var(--brand-accent)] bg-[var(--brand-accent)] text-white shadow-sm'
-                  : `${pillBase} hover:border-slate-400`
+                  ? 'border-[var(--brand-accent)] bg-[var(--brand-accent)] font-semibold text-[var(--brand-accent-ink)] shadow-sm'
+                  : `${pillBase} font-medium hover:border-slate-400`
               }`}
             >
               <MoveHorizontal className="h-3.5 w-3.5" />
@@ -87,10 +87,10 @@ export function ViewportControls() {
             <button
               type="button"
               onClick={toggleWicketOpen}
-              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-xs font-medium transition ${
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-xs transition ${
                 wicketOpen
-                  ? 'border-[var(--brand-accent)] bg-[var(--brand-accent)] text-white shadow-sm'
-                  : `${pillBase} hover:border-slate-400`
+                  ? 'border-[var(--brand-accent)] bg-[var(--brand-accent)] font-semibold text-[var(--brand-accent-ink)] shadow-sm'
+                  : `${pillBase} font-medium hover:border-slate-400`
               }`}
             >
               <DoorOpen className="h-3.5 w-3.5" />
@@ -116,7 +116,7 @@ export function ViewportControls() {
                   active
                     ? isEvening
                       ? 'bg-white text-slate-900 shadow-xs'
-                      : 'bg-slate-900 text-white shadow-xs'
+                      : 'bg-[#14171D] text-white shadow-xs'
                     : isEvening
                       ? 'text-slate-300 hover:text-white'
                       : 'text-slate-600 hover:text-slate-900'

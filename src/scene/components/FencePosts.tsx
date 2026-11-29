@@ -1,4 +1,4 @@
-import { Suspense, useLayoutEffect, useMemo, useRef } from 'react';
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { brandConfig, type PostTypeId } from '@/config/brandConfig';
@@ -83,6 +83,13 @@ function createAddressEmissiveTexture(numberText: string): THREE.CanvasTexture {
   return tex;
 }
 
+const WASH_SIDES: { pos: (hw: number) => [number, number, number]; rotY: number }[] = [
+  { pos: (hw) => [0, 0, hw + 0.004], rotY: 0 },
+  { pos: (hw) => [0, 0, -hw - 0.004], rotY: Math.PI },
+  { pos: (hw) => [-hw - 0.004, 0, 0], rotY: -Math.PI / 2 },
+  { pos: (hw) => [hw + 0.004, 0, 0], rotY: Math.PI / 2 },
+];
+
 function createDownwardWashTexture(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 64;
@@ -91,10 +98,10 @@ function createDownwardWashTexture(): THREE.CanvasTexture {
   if (ctx) {
     ctx.clearRect(0, 0, 64, 128);
     const vGrad = ctx.createLinearGradient(0, 0, 0, 128);
-    vGrad.addColorStop(0.0, 'rgba(255, 169, 82, 0.34)');
-    vGrad.addColorStop(0.28, 'rgba(255, 169, 82, 0.16)');
-    vGrad.addColorStop(0.7, 'rgba(255, 169, 82, 0.04)');
-    vGrad.addColorStop(1.0, 'rgba(255, 169, 82, 0.0)');
+    vGrad.addColorStop(0.0, 'rgba(255, 180, 92, 0.58)');
+    vGrad.addColorStop(0.26, 'rgba(255, 170, 78, 0.28)');
+    vGrad.addColorStop(0.62, 'rgba(255, 162, 72, 0.07)');
+    vGrad.addColorStop(1.0, 'rgba(255, 162, 72, 0.0)');
     ctx.fillStyle = vGrad;
     ctx.fillRect(0, 0, 64, 128);
 
@@ -102,8 +109,8 @@ function createDownwardWashTexture(): THREE.CanvasTexture {
     ctx.globalCompositeOperation = 'destination-in';
     const hGrad = ctx.createLinearGradient(0, 0, 64, 0);
     hGrad.addColorStop(0.0, 'rgba(255,255,255,0.0)');
-    hGrad.addColorStop(0.18, 'rgba(255,255,255,1.0)');
-    hGrad.addColorStop(0.82, 'rgba(255,255,255,1.0)');
+    hGrad.addColorStop(0.15, 'rgba(255,255,255,1.0)');
+    hGrad.addColorStop(0.85, 'rgba(255,255,255,1.0)');
     hGrad.addColorStop(1.0, 'rgba(255,255,255,0.0)');
     ctx.fillStyle = hGrad;
     ctx.fillRect(0, 0, 64, 128);
@@ -360,14 +367,43 @@ export function FencePosts({
   const ledMaterial = useMemo(
     () =>
       new THREE.MeshStandardMaterial({
-        color: isEvening && hasLedCaps ? '#FFE0B2' : '#D8D4CE',
-        emissive: '#FF9E40',
-        emissiveIntensity: isEvening && hasLedCaps ? 1.32 : 0.0,
+        color: isEvening && hasLedCaps ? '#FFE4BD' : '#D8D4CE',
+        emissive: '#FF9E3D',
+        emissiveIntensity: isEvening && hasLedCaps ? 1.85 : 0.0,
         toneMapped: false,
         roughness: 0.32,
       }),
     [isEvening, hasLedCaps],
   );
+
+  const washGeom = useMemo(() => new THREE.PlaneGeometry(0.35, 0.78), []);
+  const washMat = useMemo(
+    () =>
+      new THREE.MeshBasicMaterial({
+        map: washTex,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+      }),
+    [washTex],
+  );
+
+  useEffect(() => {
+    return () => {
+      washGeom.dispose();
+      washMat.dispose();
+    };
+  }, [washGeom, washMat]);
+
+  const halfW = width / 2;
+  const litPosts =
+    isEvening && hasLedCaps
+      ? posts.filter(
+          (p) => p.hasLed && (p.id === 'p-left-inner' || p.id === 'p-gate-left' || p.id === 'p-gate-right'),
+        )
+      : [];
 
   const addressMat = useMemo(
     () =>
@@ -410,16 +446,17 @@ export function FencePosts({
         ))
       )}
 
-      {/* Single shared warm entrance pointLight for evening facade glow (fast on Intel UHD & mobile) */}
-      {isEvening && hasLedCaps && posts.some((p) => p.isMainGatePost) && (
+      {/* Localized warm 2700K under-cap point lights on key entrance posts (<= 3 total for high FPS) */}
+      {litPosts.map((p) => (
         <pointLight
-          position={[0.5, postHeight - 0.15, width / 2 + 0.9]}
-          color="#FFA850"
+          key={`led-pt-${p.id}`}
+          position={[p.x, postHeight - 0.18, halfW + 0.2]}
+          color="#FFA648"
           intensity={1.15}
-          distance={8.5}
-          decay={1.8}
+          distance={3.6}
+          decay={2.0}
         />
-      )}
+      ))}
 
       {/* Caps, LEDs, Plaques, Lights & Beacon */}
       {posts.map((post) => {
@@ -463,17 +500,17 @@ export function FencePosts({
             </group>
 
             {isBesser && showWarmLight && (
-              <mesh position={[0, topY - 0.31, width / 2 + 0.004]} renderOrder={2}>
-                <planeGeometry args={[0.36, 0.62]} />
-                <meshBasicMaterial
-                  map={washTex}
-                  transparent
-                  depthWrite={false}
-                  blending={THREE.AdditiveBlending}
-                  polygonOffset
-                  polygonOffsetFactor={-1}
-                />
-              </mesh>
+              <group position={[0, topY - 0.39, 0]} renderOrder={2}>
+                {WASH_SIDES.map((side, si) => (
+                  <mesh
+                    key={si}
+                    position={side.pos(halfW)}
+                    rotation={[0, side.rotY, 0]}
+                    geometry={washGeom}
+                    material={washMat}
+                  />
+                ))}
+              </group>
             )}
 
             {post.isAddressPost && (

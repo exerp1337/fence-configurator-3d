@@ -118,10 +118,10 @@ const HEDGE_SEGMENTS: { pos: [number, number, number]; rotY: number; scaleXYZ?: 
 ];
 
 const BOLLARD_POSITIONS: [number, number, number][] = [
-  [-2.80, 0, 2.35],
-  [2.90, 0, 2.35],
-  [-2.80, 0, -2.55],
-  [2.90, 0, -2.55],
+  [-2.94, 0, 2.35],
+  [3.04, 0, 2.35],
+  [-2.94, 0, -2.55],
+  [3.04, 0, -2.55],
 ];
 
 const STREET_LAMP_POSITIONS: { pos: [number, number, number]; rotY: number }[] = [
@@ -177,9 +177,10 @@ function createGroundPoolTexture(): THREE.CanvasTexture {
   if (ctx) {
     ctx.clearRect(0, 0, 128, 128);
     const grad = ctx.createRadialGradient(64, 64, 4, 64, 64, 62);
-    grad.addColorStop(0.0, 'rgba(255, 180, 92, 0.85)');
-    grad.addColorStop(0.42, 'rgba(255, 174, 84, 0.38)');
-    grad.addColorStop(1.0, 'rgba(255, 174, 84, 0.0)');
+    grad.addColorStop(0.0, 'rgba(255, 182, 95, 0.72)');
+    grad.addColorStop(0.36, 'rgba(255, 174, 84, 0.24)');
+    grad.addColorStop(0.72, 'rgba(255, 168, 76, 0.05)');
+    grad.addColorStop(1.0, 'rgba(255, 168, 76, 0.0)');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, 128, 128);
   }
@@ -283,7 +284,7 @@ function ThujasAndTopiaryInstancedGlb({ textures, isEvening }: { textures: Scene
   const needleTex = textures.foliage.thujaNeedle;
   const foliageMat = useMemo(() => {
     const m = new THREE.MeshLambertMaterial({
-      color: needleTex ? (isEvening ? '#7E967E' : '#AEC29E') : '#294D2F',
+      color: needleTex ? (isEvening ? '#88A086' : '#AEC29E') : '#294D2F',
       map: needleTex ?? null,
       alphaTest: needleTex ? 0.22 : 0.0,
       side: THREE.DoubleSide,
@@ -299,7 +300,7 @@ function ThujasAndTopiaryInstancedGlb({ textures, isEvening }: { textures: Scene
 
   const boxFolMat = useMemo(() => {
     const m = new THREE.MeshLambertMaterial({
-      color: needleTex ? (isEvening ? '#5C6E54' : '#8A9E72') : '#233D22',
+      color: needleTex ? (isEvening ? '#6E8268' : '#8A9E72') : '#233D22',
       map: needleTex ?? null,
       alphaTest: needleTex ? 0.22 : 0.0,
       side: THREE.DoubleSide,
@@ -402,7 +403,7 @@ function ForestTreesInstancedGlb({ textures, isEvening }: { textures: SceneTextu
   // Lightweight MeshLambertMaterial avoids 10x GGX+PMREM+normalMap overdraw on distant foliage (60 FPS + mobile reliable)
   const decCanopyMat = useMemo(() => {
     const m = new THREE.MeshLambertMaterial({
-      color: leafTex ? (isEvening ? '#70846C' : '#899B79') : '#3B6136',
+      color: leafTex ? (isEvening ? '#829880' : '#899B79') : '#3B6136',
       map: leafTex ?? null,
       alphaTest: leafTex ? 0.22 : 0.0,
       side: THREE.DoubleSide,
@@ -414,7 +415,7 @@ function ForestTreesInstancedGlb({ textures, isEvening }: { textures: SceneTextu
   const pineTex = textures.foliage.pineNeedle;
   const pineCanopyMat = useMemo(() => {
     const m = new THREE.MeshLambertMaterial({
-      color: pineTex ? (isEvening ? '#627864' : '#798E76') : '#284A2C',
+      color: pineTex ? (isEvening ? '#748C78' : '#798E76') : '#284A2C',
       map: pineTex ?? null,
       alphaTest: pineTex ? 0.22 : 0.0,
       side: THREE.DoubleSide,
@@ -430,7 +431,7 @@ function ForestTreesInstancedGlb({ textures, isEvening }: { textures: SceneTextu
   );
   const hedgeFolMat = useMemo(() => {
     const m = new THREE.MeshLambertMaterial({
-      color: thujaTex ? (isEvening ? '#5B705B' : '#AFC49E') : '#294D2F',
+      color: thujaTex ? (isEvening ? '#6C826C' : '#AFC49E') : '#294D2F',
       map: thujaTex ?? null,
       alphaTest: thujaTex ? 0.22 : 0.0,
       side: THREE.DoubleSide,
@@ -577,7 +578,7 @@ function GravelBedsGlb({ textures, isEvening }: { textures: SceneTextures; isEve
   const gravelMat = useMemo(
     () =>
       new THREE.MeshStandardMaterial({
-        color: isEvening ? '#807E7A' : '#E2DFD7',
+        color: isEvening ? '#565A62' : '#E2DFD7',
         map: textures.gravel.albedo ?? null,
         normalMap: textures.gravel.normal ?? null,
         roughnessMap: textures.gravel.roughness ?? null,
@@ -670,11 +671,11 @@ function BollardsAndStreetLampsGlb({ isEvening }: { isEvening: boolean }) {
           <primitive object={bollards[idx]} position={pos} />
           {isEvening && (
             <mesh rotation={[-Math.PI / 2, 0, 0]} position={[pos[0], 0.009, pos[2]]} renderOrder={2}>
-              <planeGeometry args={[1.65, 1.65]} />
+              <planeGeometry args={[1.18, 1.18]} />
               <meshBasicMaterial
                 map={poolTex}
                 transparent
-                opacity={0.48}
+                opacity={0.42}
                 depthWrite={false}
                 blending={THREE.AdditiveBlending}
               />
@@ -754,11 +755,21 @@ function NeighborCottagesAndPergolaGlb({ isEvening }: { isEvening: boolean }) {
   );
 }
 
-function CurbsInstancedGlb() {
+function CurbsInstancedGlb({ isEvening }: { isEvening: boolean }) {
   const gltf = useAppGLTF(MODEL_PATHS.curbStone);
   const geom = useMemo(() => extractMeshGeometry(gltf.scene), [gltf.scene]);
   const meshRef = useRef<THREE.InstancedMesh>(null);
-  const mat = useMemo(() => new THREE.MeshStandardMaterial({ color: '#8C9096', roughness: 0.8 }), []);
+  const mat = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: isEvening ? '#424752' : '#8C9096',
+        roughness: isEvening ? 0.86 : 0.8,
+        envMapIntensity: isEvening ? 0.25 : 0.75,
+      }),
+    [isEvening],
+  );
+
+  useEffect(() => () => mat.dispose(), [mat]);
 
   const items = useMemo(() => {
     const arr: { pos: [number, number, number]; rotY: number; scaleY?: number }[] = [];
@@ -882,7 +893,7 @@ function TerraceHouseGlb({
     <group position={[-0.6, 0, -10.8]}>
       <primitive object={cloned} />
       {isEvening && (
-        <pointLight position={[0.8, 1.75, 2.3]} color="#E0A86E" intensity={0.55} distance={6.0} decay={2} />
+        <pointLight position={[0.8, 1.75, 2.3]} color="#E0A86E" intensity={0.65} distance={6.5} decay={2} />
       )}
     </group>
   );
@@ -950,12 +961,12 @@ export function EnvironmentContext({ textures, timeOfDay, houseStyle }: Environm
   // Single shared paver material + shader program across all 4 paved surfaces
   const paverMat = useMemo(() => {
     const m = new THREE.MeshStandardMaterial({
-      color: isEvening ? '#828B99' : '#CAD4E0',
+      color: isEvening ? '#626C7D' : '#CAD4E0',
       map: textures.paver.albedo ?? null,
       normalMap: textures.paver.normal ?? null,
       normalScale: new THREE.Vector2(1.55, 1.55),
       roughnessMap: textures.paver.roughness ?? null,
-      roughness: isEvening ? 0.68 : 0.74,
+      roughness: isEvening ? 0.58 : 0.74,
       metalness: 0.05,
     });
     applyAntiTileGroundShader(m, { strength: 0.10, scale: 0.28, key: `paver-${isEvening}` });
@@ -977,7 +988,7 @@ export function EnvironmentContext({ textures, timeOfDay, houseStyle }: Environm
 
   const lawnMat = useMemo(() => {
     const m = new THREE.MeshLambertMaterial({
-      color: isEvening ? '#495D42' : '#789662',
+      color: isEvening ? '#52664C' : '#789662',
       map: textures.lawn.albedo ?? null,
     });
     applyAntiTileGroundShader(m, { strength: 0.18, scale: 0.14, key: `lawn-${isEvening}` });
@@ -993,7 +1004,7 @@ export function EnvironmentContext({ textures, timeOfDay, houseStyle }: Environm
             map: eveWindowTex,
             emissiveMap: eveWindowTex,
             emissive: new THREE.Color('#E2B986'),
-            emissiveIntensity: 0.72,
+            emissiveIntensity: 0.88,
             toneMapped: false,
             roughness: 0.22,
             metalness: 0.08,
@@ -1045,7 +1056,7 @@ export function EnvironmentContext({ textures, timeOfDay, houseStyle }: Environm
       {/* Beveled street, sidewalk & driveway curb stones */}
       <GlbErrorBoundary fallback={null}>
         <Suspense fallback={null}>
-          <CurbsInstancedGlb />
+          <CurbsInstancedGlb isEvening={isEvening} />
         </Suspense>
       </GlbErrorBoundary>
 

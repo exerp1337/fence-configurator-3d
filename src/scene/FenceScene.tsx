@@ -36,7 +36,7 @@ function ProceduralEnvironment({ timeOfDay }: { timeOfDay: TimeOfDay }) {
   return (
     <>
       <color attach="background" args={[isEvening ? '#0E1523' : '#DDE4EC']} />
-      <Environment frames={1} resolution={256} environmentIntensity={isEvening ? 0.42 : 0.50}>
+      <Environment frames={1} resolution={256} environmentIntensity={isEvening ? 0.20 : 0.50}>
         <Lightformer
           form="rect"
           intensity={isEvening ? 0.6 : 2.2}
@@ -85,23 +85,23 @@ function SceneLighting({ timeOfDay }: { timeOfDay: TimeOfDay }) {
           <Environment
             key={hdriUrl}
             files={hdriUrl}
-            environmentIntensity={isEvening ? 0.46 : 0.48}
+            environmentIntensity={isEvening ? 0.20 : 0.48}
           />
         </Suspense>
       </HdriErrorBoundary>
 
-      <ambientLight intensity={isEvening ? 0.24 : 0.12} color={isEvening ? '#86A0DC' : '#F4F8FF'} />
+      <ambientLight intensity={isEvening ? 0.08 : 0.12} color={isEvening ? '#5F7FC2' : '#F4F8FF'} />
       <hemisphereLight
-        intensity={isEvening ? 0.42 : 0.26}
-        color={isEvening ? '#7694D4' : '#D8E9FF'}
-        groundColor={isEvening ? '#242C26' : '#4A5040'}
+        intensity={isEvening ? 0.22 : 0.26}
+        color={isEvening ? '#6B8DD6' : '#D8E9FF'}
+        groundColor={isEvening ? '#182028' : '#4A5040'}
       />
 
       {/* Grazing ~29-deg front-right architectural sun casting crisp diagonal louver & pillar shadows onto pavers */}
       <directionalLight
-        position={isEvening ? [7, 9.5, 8.5] : [11.5, 8.2, 9.5]}
-        intensity={isEvening ? 0.55 : 3.0}
-        color={isEvening ? '#8EA8E0' : '#FFF3DC'}
+        position={isEvening ? [8.5, 10.5, 9.0] : [11.5, 8.2, 9.5]}
+        intensity={isEvening ? 0.36 : 3.0}
+        color={isEvening ? '#86A8E8' : '#FFF3DC'}
         castShadow
         shadow-mapSize-width={1024}
         shadow-mapSize-height={1024}
@@ -210,8 +210,8 @@ function FenceAssembly() {
     [postType, hasWicket, hasSlidingGate, hasConcretePlinth],
   );
 
-  // Key triggers ContactShadows single-frame re-bake ONLY when geometry layout changes
-  const shadowBakeKey = `${fenceType}-${postType}-${heightM.toFixed(1)}-${hasSlidingGate}-${hasWicket}-${hasConcretePlinth}-${gateOpen}-${wicketOpen}`;
+  // Key triggers ContactShadows & directional shadowMap re-bake ONLY when geometry or lighting mode changes
+  const shadowBakeKey = `${timeOfDay}-${fenceType}-${shtaketnikMode}-${ranchGap}-${postType}-${heightM.toFixed(1)}-${hasSlidingGate}-${hasWicket}-${hasConcretePlinth}-${gateOpen}-${wicketOpen}`;
 
   return (
     <group>
@@ -421,7 +421,7 @@ export function FenceScene() {
           antialias: true,
           powerPreference: 'high-performance',
           toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: isEvening ? 1.0 : 1.02,
+          toneMappingExposure: isEvening ? 0.96 : 1.02,
         }}
         style={{ width: '100%', height: '100%', touchAction: 'none' }}
       >
@@ -435,10 +435,10 @@ export function FenceScene() {
             <Bloom
               mipmapBlur
               resolutionScale={0.5}
-              luminanceThreshold={1.18}
-              luminanceSmoothing={0.28}
-              intensity={0.28}
-              radius={0.48}
+              luminanceThreshold={1.08}
+              luminanceSmoothing={0.30}
+              intensity={0.34}
+              radius={0.55}
             />
           </EffectComposer>
         )}

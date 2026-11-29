@@ -46,12 +46,12 @@ const FRAG = /* glsl */ `
       col = (dayCol * dayCol) * 1.18;
     } else if (uEvening > 0.99) {
       vec3 eveCol = uHasEveTex > 0.5 ? texture2D(uEvePano, uv).rgb : fbEve;
-      col = (eveCol * eveCol) * 1.05;
+      col = (eveCol * eveCol) * 1.14;
     } else {
       vec3 dayCol = uHasDayTex > 0.5 ? texture2D(uDayPano, uv).rgb : fbDay;
       vec3 eveCol = uHasEveTex > 0.5 ? texture2D(uEvePano, uv).rgb : fbEve;
       dayCol = (dayCol * dayCol) * 1.18;
-      eveCol = (eveCol * eveCol) * 1.05;
+      eveCol = (eveCol * eveCol) * 1.14;
       col = mix(dayCol, eveCol, uEvening);
     }
 
